@@ -112,6 +112,7 @@
 
 <body>
   <div class="container" role="application">
+    <button id="installPwaBtn" class="btn btn-primary" style="position:fixed;right:18px;bottom:18px;z-index:999;display:none;padding:12px 24px;font-size:1.1rem">📲 Instalar App</button>
     <div class="header" role="banner">
       <h1>🧱 Inspeção OAE</h1>
       <p>Gerenciador Offline de Inspeções</p>
@@ -648,6 +649,78 @@
   </div>
 
   <script>
+    // ====== GERAÇÃO AUTOMÁTICA DE TEXTOS ======
+    function gerarTextoCaracteristicas() {
+  if (!appState.activeInspecaoId) { caracteristicasTexto.value = ''; return; }
+  const ins = appState.db[appState.activeInspecaoId];
+  if (!ins) { caracteristicasTexto.value = ''; return; }
+  const d = ins.dadosGerais;
+  let texto = [];
+  if (d.nome_obra) texto.push(`Obra: ${d.nome_obra}`);
+  if (d.rodovia || d.km) texto.push(`Rodovia ${d.rodovia || ''}${d.km ? ', km ' + d.km : ''}`.trim());
+  if (d.concessionaria) texto.push(`Concessionária: ${d.concessionaria}`);
+  if (d.sentido) texto.push(`Sentido: ${d.sentido}`);
+  if (d.data) texto.push(`Data: ${d.data}`);
+  if (d.latitude && d.longitude) texto.push(`Localização: ${d.latitude}, ${d.longitude}`);
+  if (d.comprimento_total) texto.push(`Comprimento total: ${d.comprimento_total} m`);
+  if (d.largura_total) texto.push(`Largura total: ${d.largura_total} m`);
+  if (d.largura_util) texto.push(`Largura útil: ${d.largura_util} m`);
+  if (d.sentido_crescente) texto.push(`Sentido crescente da rodovia: ${d.sentido_crescente}`);
+  if (d.qtd_vaos) texto.push(`Quantidade de vãos: ${d.qtd_vaos}`);
+  if (d.pilares) texto.push(`Pilares: ${d.pilares}`);
+  if (d.juntas_dilatacao) texto.push(`Juntas de dilatação: ${d.juntas_dilatacao}`);
+  if (d.vaos_tipo) texto.push(`Vãos-tipo: ${d.vaos_tipo}`);
+  if (d.tabuleiro_tipo) texto.push(`Tabuleiro-tipo: ${d.tabuleiro_tipo}`);
+  if (d.tipologia_longitudinal) texto.push(`Tipologia longitudinal: ${d.tipologia_longitudinal}`);
+  if (d.tipologia_transversal) texto.push(`Tipologia transversal: ${d.tipologia_transversal}`);
+  if (d.tipologia_mesoestrutura) texto.push(`Mesoestrutura: ${d.tipologia_mesoestrutura}`);
+  if (d.tipologia_infraestrutura) texto.push(`Infraestrutura: ${d.tipologia_infraestrutura}`);
+  if (d.sistemas_construtivos) texto.push(`Sistemas construtivos: ${d.sistemas_construtivos}`);
+  if (d.natureza_transposicao) texto.push(`Natureza da transposição: ${d.natureza_transposicao}`);
+  if (d.materiais) texto.push(`Materiais: ${d.materiais}`);
+  if (d.qtd_aparelhos_apoio) texto.push(`Qtde aparelhos de apoio: ${d.qtd_aparelhos_apoio}`);
+  if (d.gabarito_vertical_sob) texto.push(`Gabarito vertical sob a OAE: ${d.gabarito_vertical_sob} m`);
+  if (d.gabarito_vertical_sobre) texto.push(`Gabarito vertical sobre a OAE: ${d.gabarito_vertical_sobre} m`);
+  if (d.gabarito_navegavel_altura || d.gabarito_navegavel_largura) texto.push(`Gabarito navegável: Altura ${d.gabarito_navegavel_altura || '—'} m x Largura ${d.gabarito_navegavel_largura || '—'} m`);
+  caracteristicasTexto.value = texto.join('\n\n');
+    }
+
+    function gerarTextoVias() {
+  if (!appState.activeInspecaoId) { viasTexto.value = ''; return; }
+  const ins = appState.db[appState.activeInspecaoId];
+  if (!ins) { viasTexto.value = ''; return; }
+  const d = ins.dadosGerais;
+  let texto = [];
+  // SOBRE A OAE
+  let sobre = [];
+  if (d.sobre_tipo_pista) sobre.push(`Tipo de pista: ${d.sobre_tipo_pista}`);
+  if (d.sobre_faixas_p1) sobre.push(`Faixas na pista A: ${d.sobre_faixas_p1}`);
+  if (d.sobre_faixas_p2) sobre.push(`Faixas na pista B: ${d.sobre_faixas_p2}`);
+  if (d.sobre_barreira) sobre.push(`Barreira rígida: ${d.sobre_barreira}`);
+  if (d.sobre_passeio) sobre.push(`Passeios: ${d.sobre_passeio}`);
+  if (d.sobre_gc) sobre.push(`Guarda-corpos: ${d.sobre_gc}`);
+  if (d.sobre_tarjas) sobre.push(`Tarjas refletivas: ${d.sobre_tarjas}`);
+  if (d.sobre_pintura) sobre.push(`Pintura das faixas: ${d.sobre_pintura}`);
+  if (d.sobre_sinal_perigo) sobre.push(`Sinalização de perigo: ${d.sobre_sinal_perigo}`);
+  if (d.sobre_atenuadores) sobre.push(`Atenuadores de impacto: ${d.sobre_atenuadores}`);
+  if (d.sobre_sinal_lateral) sobre.push(`Sinalização lateral: ${d.sobre_sinal_lateral}`);
+  if (d.sobre_sinal_vertical) sobre.push(`Sinalização vertical: ${d.sobre_sinal_vertical}`);
+  if (d.sobre_iluminacao) sobre.push(`Iluminação: ${d.sobre_iluminacao}`);
+  if (d.sobre_ilum_cond) sobre.push(`Condição da iluminação: ${d.sobre_ilum_cond}`);
+  if (d.sobre_obs) sobre.push(`Observações: ${d.sobre_obs}`);
+  if (sobre.length) texto.push('SOBRE A OAE:\n' + sobre.join('. ') + '.');
+  // SOB A OAE
+  let sob = [];
+  if (d.sob_tipo_pista) sob.push(`Tipo de pista: ${d.sob_tipo_pista}`);
+  if (d.sob_faixas_p1) sob.push(`Faixas na pista A: ${d.sob_faixas_p1}`);
+  if (d.sob_faixas_p2) sob.push(`Faixas na pista B: ${d.sob_faixas_p2}`);
+  if (d.sob_sinal_vertical) sob.push(`Sinalização vertical: ${d.sob_sinal_vertical}`);
+  if (d.sob_iluminacao) sob.push(`Iluminação: ${d.sob_iluminacao}`);
+  if (d.sob_ilum_cond) sob.push(`Condição da iluminação: ${d.sob_ilum_cond}`);
+  if (d.sob_obs) sob.push(`Observações: ${d.sob_obs}`);
+  if (sob.length) texto.push('SOB A OAE:\n' + sob.join('. ') + '.');
+  viasTexto.value = texto.join('\n\n');
+    }
     // ===== Elementos com sigla =====
     const ELEMENTOS_MAP = [
       {sigla:'AA', nome:'Aparelho de apoio'},{sigla:'AB', nome:'Abóbada'},{sigla:'AC', nome:'Acesso'},
@@ -697,6 +770,56 @@
   </script>
 
   <script>
+    // Lógica de instalação do PWA
+    let deferredPrompt = null;
+    const installBtn = document.getElementById('installPwaBtn');
+    
+    // Esconder o botão inicialmente
+    if(installBtn) installBtn.style.display = 'none';
+    
+    // Capturar o evento beforeinstallprompt
+    window.addEventListener('beforeinstallprompt', (e) => {
+      console.log('👉 Evento beforeinstallprompt capturado');
+      e.preventDefault();
+      deferredPrompt = e;
+      // Mostrar o botão de instalação
+      if(installBtn) {
+        installBtn.style.display = 'block';
+        showToast('Você pode instalar este app! 📲', 'info', 5000);
+      }
+    });
+
+    // Configurar o botão de instalação
+    if(installBtn){
+      installBtn.addEventListener('click', async () => {
+        if(!deferredPrompt) {
+          console.log('❌ Nenhum prompt de instalação disponível');
+          return;
+        }
+        
+        console.log('👆 Clique no botão de instalação');
+        deferredPrompt.prompt();
+        
+        const { outcome } = await deferredPrompt.userChoice;
+        console.log(`✍️ Escolha do usuário: ${outcome}`);
+        
+        if(outcome === 'accepted') {
+          console.log('✅ PWA instalado com sucesso');
+          installBtn.style.display = 'none';
+          showToast('App instalado com sucesso! 🎉', 'success');
+        }
+        
+        deferredPrompt = null;
+      });
+    }
+    
+    // Detectar se já está instalado
+    window.addEventListener('appinstalled', () => {
+      console.log('✅ PWA foi instalado');
+      if(installBtn) installBtn.style.display = 'none';
+      showToast('App instalado com sucesso! 🎉', 'success');
+    });
+
     document.addEventListener('DOMContentLoaded', () => {
       // ======== NOTIFICAÇÃO (TOAST) ========
       const toastEl = document.getElementById('toast');
@@ -750,6 +873,32 @@
       });
 
       const appState = { db: {}, activeInspecaoId: null, editingRecordId: null };
+
+      // Garantir persistência Dexie ao reabrir offline
+      window.addEventListener('load', async () => {
+        try {
+          await db.open();
+          const inspecoesArray = await db.inspecoes.toArray();
+          appState.db = inspecoesArray.reduce((acc, inspecao) => {
+            acc[inspecao.id] = inspecao;
+            return acc;
+          }, {});
+          if(Object.keys(appState.db).length > 0){
+            populateInspecaoSelector();
+            const firstId = Object.keys(appState.db)[0] || null;
+            if(firstId) inspecaoAtivaSelect.value=firstId;
+            setActiveInspecao(firstId);
+            // garantir geração dos textos automáticos ao carregar app
+            setTimeout(()=>{
+              gerarTextoCaracteristicas && gerarTextoCaracteristicas();
+              gerarTextoVias && gerarTextoVias();
+              gerarResumoAnomalias && gerarResumoAnomalias();
+            }, 0);
+          }
+        } catch(e){
+          console.error('Erro ao carregar dados Dexie offline:', e);
+        }
+      });
 
       // ======= ELEMENTOS DOM =======
       const inspectionForm = document.getElementById('inspectionForm');
@@ -1047,8 +1196,12 @@
         fotoInicialDroneInput.value = ins.contadores.drone;
         toggleContadorInputs();
         loadRegistros(ins.registros);
-        // gerar textos
-        gerarTextoCaracteristicas(); gerarTextoVias(); gerarResumoAnomalias();
+        // garantir geração dos textos automáticos
+        setTimeout(()=>{
+          gerarTextoCaracteristicas && gerarTextoCaracteristicas();
+          gerarTextoVias && gerarTextoVias();
+          gerarResumoAnomalias && gerarResumoAnomalias();
+        }, 0);
       }
 
       async function saveActiveInspecaoData(){
@@ -1056,6 +1209,12 @@
         const ins = appState.db[appState.activeInspecaoId]; if(!ins) return;
         for(const k in dadosGeraisFields){ ins.dadosGerais[k] = dadosGeraisFields[k].value; }
         await db.inspecoes.put(ins);
+        // garantir geração dos textos automáticos após salvar
+        setTimeout(()=>{
+          gerarTextoCaracteristicas && gerarTextoCaracteristicas();
+          gerarTextoVias && gerarTextoVias();
+          gerarResumoAnomalias && gerarResumoAnomalias();
+        }, 0);
       }
 
       inspecaoAtivaSelect.addEventListener('change', ()=>{ saveActiveInspecaoData(); setActiveInspecao(inspecaoAtivaSelect.value); });
@@ -1162,7 +1321,9 @@
         if(!appState.activeInspecaoId) return;
         const ins = appState.db[appState.activeInspecaoId];
         if(ins && !appState.editingRecordId){
-          ins.contadores[tipo] = parseInt(valor)||1;
+          const novoValor = parseInt(valor)||1;
+          if(novoValor < 1) return;  // Evita valores negativos ou zero
+          ins.contadores[tipo] = novoValor;
           await db.inspecoes.put(ins);
         }
       }
