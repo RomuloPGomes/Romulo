@@ -7,76 +7,96 @@ class ExcelStorage {
 
     async init() {
         try {
-            // Primeiro tenta carregar do localStorage
+            // Se já inicializado, retorna
+            if (this._initialized && this.data !== null) {
+                return true;
+            }
+
+            // Tenta carregar do localStorage
             const savedData = localStorage.getItem(this.STORAGE_KEY);
             if (savedData) {
                 try {
                     const parsed = JSON.parse(savedData);
                     if (parsed && typeof parsed === 'object') {
                         this.data = parsed;
-                        console.log('Dados carregados do localStorage');
+                        this._initialized = true;
+                        console.log('✅ Dados carregados do localStorage');
                         return true;
                     }
                 } catch (e) {
-                    console.warn('Erro ao parsear dados do localStorage:', e);
+                    console.warn('⚠️ Erro ao parsear dados do localStorage:', e);
                 }
             }
 
-            // Se não houver dados válidos no localStorage, tenta carregar do Excel
-            const response = await fetch(this.filename);
-            const buffer = await response.arrayBuffer();
-            const success = await this.loadFromBuffer(buffer);
-            
-            if (success) {
-                // Salva no localStorage como backup
-                localStorage.setItem(this.STORAGE_KEY, JSON.stringify(this.data));
-            }
-            
-            return success;
-        } catch (error) {
-            console.log('Banco de dados não encontrado, criando novo...');
-            return this.createNewDatabase();
-        }
-    }
-
-    async loadFromBuffer(buffer) {
-        try {
-            const workbook = XLSX.read(buffer, { type: 'array' });
-            
-            // Planilha de Inspeções
-            const inspecoesSheet = workbook.Sheets['Inspecoes'];
-            if (inspecoesSheet) {
-                const inspecoes = XLSX.utils.sheet_to_json(inspecoesSheet);
-                this.data = inspecoes.reduce((acc, insp) => {
-                    // Converter string JSON de volta para objeto
-                    acc[insp.id] = {
-                        ...insp,
-                        dadosGerais: JSON.parse(insp.dadosGerais || '{}'),
-                        registros: JSON.parse(insp.registros || '[]'),
-                        contadores: JSON.parse(insp.contadores || '{}')
-                    };
-                    return acc;
-                }, {});
-                
-                // Salva no localStorage como backup
-                localStorage.setItem(this.STORAGE_KEY, JSON.stringify(this.data));
-            }
-
+            // Se não houver dados válidos, inicia vazio
+            console.log('🆕 Criando novo banco de dados...');
+            this.data = {};
+            this._initialized = true;
+            localStorage.setItem(this.STORAGE_KEY, JSON.stringify(this.data));
             return true;
+
         } catch (error) {
-            console.error('Erro ao carregar Excel:', error);
+            console.error('❌ Erro fatal ao inicializar banco:', error);
             return false;
         }
     }
 
-    createNewDatabase() {
-        this.data = {};
-        // Salva estado inicial no localStorage
-        localStorage.setItem(this.STORAGE_KEY, JSON.stringify(this.data));
-        return this.saveToFile();
+    async importFromExcel(file) {
+        try {
+            const buffer = await file.arrayBuffer();
+            const workbook = XLSX.read(buffer, { type: 'array' });
+            
+            // Tentar ler do Backup primeiro (tem os dados completos)
+            const backupSheet = workbook.Sheets['Backup'];
+            if (backupSheet) {
+                const backup = XLSX.utils.sheet_to_json(backupSheet);
+                if (backup?.length && backup[0]?.['Backup Completo (JSON)']) {
+                    try {
+                        const jsonData = JSON.parse(backup[0]['Backup Completo (JSON)']);
+                        if (jsonData && typeof jsonData === 'object') {
+                            this.data = jsonData;
+                            localStorage.setItem(this.STORAGE_KEY, JSON.stringify(this.data));
+                            console.log('✅ Dados importados do backup JSON');
+                            return true;
+                        }
+                    } catch (e) {
+                        console.warn('⚠️ Erro ao ler backup JSON, tentando planilha normal');
+                    }
+                }
+            }
+            
+            // Se não conseguir ler do backup, tenta ler da planilha normal
+            const inspecoesSheet = workbook.Sheets['Inspecoes'];
+            if (inspecoesSheet) {
+                const inspecoes = XLSX.utils.sheet_to_json(inspecoesSheet);
+                this.data = inspecoes.reduce((acc, insp) => {
+                    if (!insp.id) return acc;
+                    try {
+                        acc[insp.id] = {
+                            id: insp.id,
+                            dadosGerais: JSON.parse(insp.dadosGerais || '{}'),
+                            registros: JSON.parse(insp.registros || '[]'),
+                            contadores: JSON.parse(insp.contadores || '{}')
+                        };
+                    } catch (e) {
+                        console.warn(`⚠️ Erro ao parsear dados da inspeção ${insp.id}:`, e);
+                    }
+                    return acc;
+                }, {});
+                
+                localStorage.setItem(this.STORAGE_KEY, JSON.stringify(this.data));
+                console.log('✅ Dados importados da planilha');
+                return true;
+            }
+
+            throw new Error('Nenhum dado válido encontrado no arquivo');
+        } catch (error) {
+            console.error('❌ Erro ao importar Excel:', error);
+            throw error;
+        }
     }
 
-    async saveToFile() {
+    async exportToExcel() {
         try {
             // Sempre salva no localStorage primeiro
             localStorage.setItem(this.STORAGE_KEY, JSON.stringify(this.data));
@@ -134,36 +154,50 @@ class ExcelStorage {
     }
 
     async getAll() {
-        return { ...this.data };
+        if (!this._initialized) await this.init();
+        return this.data ? { ...this.data } : {};
     }
 
     async get(id) {
-        return this.data[id];
+        if (!this._initialized) await this.init();
+        return this.data ? this.data[id] : null;
     }
 
     async put(inspecao) {
-        if (!inspecao || !inspecao.id) throw new Error('ID da inspeção é obrigatório');
+        if (!this._initialized) await this.init();
+        if (!inspecao?.id) throw new Error('ID da inspeção é obrigatório');
+        
+        // Se this.data for null, inicializa
+        if (this.data === null) this.data = {};
+        
         this.data[inspecao.id] = inspecao;
-        await this.saveToFile();
+        localStorage.setItem(this.STORAGE_KEY, JSON.stringify(this.data));
+        console.log(`✅ Inspeção ${inspecao.id} salva com sucesso`);
         return inspecao;
     }
 
     async delete(id) {
-        if (!this.data[id]) throw new Error('Inspeção não encontrada');
+        if (!this._initialized) await this.init();
+        if (!this.data?.[id]) throw new Error('Inspeção não encontrada');
+        
         delete this.data[id];
-        await this.saveToFile();
+        localStorage.setItem(this.STORAGE_KEY, JSON.stringify(this.data));
+        console.log(`✅ Inspeção ${id} deletada com sucesso`);
     }
 
     async clear() {
+        this._initialized = true;
         this.data = {};
         localStorage.removeItem(this.STORAGE_KEY);
-        await this.saveToFile();
+        console.log('✅ Banco de dados limpo');
     }
 
-    // Interface compatível com Dexie
     get inspecoes() {
         return {
-            toArray: async () => Object.values(this.data),
+            toArray: async () => {
+                if (!this._initialized) await this.init();
+                return this.data ? Object.values(this.data) : [];
+            },
             add: async (inspecao) => this.put(inspecao),
             put: async (inspecao) => this.put(inspecao),
             delete: async (id) => this.delete(id),

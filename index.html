@@ -10,6 +10,19 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black" />
   <meta name="apple-mobile-web-app-title" content="Inspeção OAE" />
+  <script>
+    // Garantir que o serviço worker seja registrado primeiro
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', async () => {
+        try {
+          const registration = await navigator.serviceWorker.register('/Romulo/service-worker.js');
+          console.log('Service Worker registrado:', registration);
+        } catch (error) {
+          console.error('Erro ao registrar Service Worker:', error);
+        }
+      });
+    }
+  </script>
 
   <style>
     :root{
