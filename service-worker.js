@@ -1,36 +1,77 @@
-const CACHE_NAME = 'romulo-cache-v1';
-const urlsToCache = [
-  '/',
+const CACHE_NAME = 'romulo-cache-v2';
+const STATIC_CACHE = [
+  '/Romulo/',
   '/Romulo/index.html',
   '/Romulo/manifest.json',
   '/Romulo/icons/icon-192.png',
   '/Romulo/icons/icon-512.png',
-  // URLs das bibliotecas externas adicionadas para funcionamento offline:
-  'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js',
-  'https://unpkg.com/dexie@3/dist/dexie.js'
+  '/Romulo/lib/xlsx.full.min.js',
+  '/Romulo/lib/dexie.js',
+  '/Romulo/service-worker.js',
+  '/Romulo/sw.js'
 ];
 
 self.addEventListener('install', event => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then(cache => cache.addAll(urlsToCache))
+      .then(cache => cache.addAll(STATIC_CACHE))
   );
+  self.skipWaiting();
 });
 
 self.addEventListener('activate', event => {
   event.waitUntil(
-    caches.keys().then(cacheNames => {
-      return Promise.all(
-        cacheNames.filter(name => name !== CACHE_NAME)
-          .map(name => caches.delete(name))
-      );
-    })
+    Promise.all([
+      // Limpar caches antigos
+      caches.keys().then(cacheNames => {
+        return Promise.all(
+          cacheNames.filter(name => name !== CACHE_NAME)
+            .map(name => caches.delete(name))
+        );
+      }),
+      // Tomar controle imediatamente
+      clients.claim()
+    ])
   );
 });
 
 self.addEventListener('fetch', event => {
+  // Estratégia Cache First com Network Fallback
   event.respondWith(
-    caches.match(event.request)
-      .then(response => response || fetch(event.request))
+    (async () => {
+      try {
+        // Primeiro tenta o cache
+        const cachedResponse = await caches.match(event.request);
+        if (cachedResponse) {
+          return cachedResponse;
+        }
+
+        // Se não estiver no cache, tenta a rede
+        const networkResponse = await fetch(event.request);
+        
+        // Salva no cache se for uma resposta válida
+        if (networkResponse && networkResponse.status === 200) {
+          const cache = await caches.open(CACHE_NAME);
+          cache.put(event.request, networkResponse.clone());
+        }
+        
+        return networkResponse;
+      } catch (error) {
+        // Se não conseguir acessar a rede
+        console.error('Fetch falhou:', error);
+        
+        // Para navegações, retorna a página inicial do cache
+        if (event.request.mode === 'navigate') {
+          const cache = await caches.open(CACHE_NAME);
+          return cache.match('/Romulo/index.html');
+        }
+
+        // Para outros recursos, retorna erro
+        return new Response('Offline: Recurso não disponível', {
+          status: 503,
+          statusText: 'Serviço Indisponível'
+        });
+      }
+    })()
   );
 });

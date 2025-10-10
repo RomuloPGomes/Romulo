@@ -106,8 +106,8 @@
     .modal-actions { display: flex; gap: 10px; justify-content: flex-end; }
   </style>
 
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-  <script src="https://unpkg.com/dexie@3/dist/dexie.js"></script>
+  <script src="lib/xlsx.full.min.js"></script>
+  <script src="lib/dexie.js"></script>
 </head>
 
 <body>
@@ -875,28 +875,74 @@
       const appState = { db: {}, activeInspecaoId: null, editingRecordId: null };
 
       // Garantir persistência Dexie ao reabrir offline
-      window.addEventListener('load', async () => {
+      let dbInitAttempts = 0;
+      const MAX_DB_INIT_ATTEMPTS = 3;
+
+      async function initializeDB() {
         try {
-          await db.open();
+          if (!db.isOpen()) {
+            await db.open();
+          }
+          
           const inspecoesArray = await db.inspecoes.toArray();
           appState.db = inspecoesArray.reduce((acc, inspecao) => {
             acc[inspecao.id] = inspecao;
             return acc;
           }, {});
-          if(Object.keys(appState.db).length > 0){
-            populateInspecaoSelector();
+          
+          populateInspecaoSelector();
+          
+          if (Object.keys(appState.db).length > 0) {
             const firstId = Object.keys(appState.db)[0] || null;
-            if(firstId) inspecaoAtivaSelect.value=firstId;
-            setActiveInspecao(firstId);
-            // garantir geração dos textos automáticos ao carregar app
-            setTimeout(()=>{
-              gerarTextoCaracteristicas && gerarTextoCaracteristicas();
-              gerarTextoVias && gerarTextoVias();
-              gerarResumoAnomalias && gerarResumoAnomalias();
-            }, 0);
+            if (firstId) {
+              inspecaoAtivaSelect.value = firstId;
+              setActiveInspecao(firstId);
+              
+              // Garantir geração dos textos automáticos
+              setTimeout(() => {
+                if (typeof gerarTextoCaracteristicas === 'function') gerarTextoCaracteristicas();
+                if (typeof gerarTextoVias === 'function') gerarTextoVias();
+                if (typeof gerarResumoAnomalias === 'function') gerarResumoAnomalias();
+              }, 100);
+            }
           }
-        } catch(e){
-          console.error('Erro ao carregar dados Dexie offline:', e);
+          
+          // Indicar sucesso da inicialização
+          showToast('Banco de dados carregado com sucesso', 'success');
+          return true;
+        } catch (error) {
+          console.error('Erro ao inicializar DB:', error);
+          
+          if (++dbInitAttempts < MAX_DB_INIT_ATTEMPTS) {
+            showToast('Tentando reconectar ao banco de dados...', 'info');
+            await new Promise(resolve => setTimeout(resolve, 1000));
+            return initializeDB();
+          } else {
+            showToast('Erro ao carregar banco de dados. Tente recarregar a página.', 'error');
+            return false;
+          }
+        }
+      }
+
+      // Inicializar DB no carregamento
+      window.addEventListener('load', initializeDB);
+      
+      // Reinicializar quando voltar online
+      window.addEventListener('online', () => {
+        dbInitAttempts = 0;
+        initializeDB();
+      });
+      
+      // Tentar reinicializar se o DB falhar
+      db.on('ready', () => {
+        console.log('Dexie está pronto');
+        dbInitAttempts = 0;
+      });
+      
+      db.on('error', error => {
+        console.error('Erro no Dexie:', error);
+        if (dbInitAttempts < MAX_DB_INIT_ATTEMPTS) {
+          setTimeout(initializeDB, 1000);
         }
       });
 
@@ -1715,24 +1761,53 @@
   </script>
 
   <script>
-    if('serviceWorker' in navigator){
-      window.addEventListener('load', function(){
-        navigator.serviceWorker.register('./sw.js')
-        .then(function(reg){
-          reg.addEventListener('updatefound', ()=>{
-            const nw = reg.installing;
-            nw.addEventListener('statechange', async ()=>{
-              if(nw.state==='installed' && navigator.serviceWorker.controller){
+    if ('serviceWorker' in navigator) {
+      let serviceWorkerRegistration = null;
+
+      async function registerServiceWorker() {
+        try {
+          serviceWorkerRegistration = await navigator.serviceWorker.register('/Romulo/service-worker.js', {
+            scope: '/Romulo/'
+          });
+          
+          console.log('Service Worker registrado com sucesso');
+          
+          serviceWorkerRegistration.addEventListener('updatefound', () => {
+            const newWorker = serviceWorkerRegistration.installing;
+            
+            newWorker.addEventListener('statechange', async () => {
+              if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
                 const confirmed = await window.showConfirm?.('Uma nova versão está disponível. Atualizar agora?');
-                if(confirmed){
-                  nw.postMessage({type:'SKIP_WAITING'});
+                if (confirmed) {
+                  newWorker.postMessage({ type: 'SKIP_WAITING' });
                   setTimeout(() => window.location.reload(), 500);
                 }
               }
             });
           });
-        })
-        .catch(err=> console.log('SW falhou:', err));
+
+          // Recarregar quando o novo SW tomar controle
+          navigator.serviceWorker.addEventListener('controllerchange', () => {
+            if (serviceWorkerRegistration.active) {
+              console.log('Novo Service Worker ativo');
+            }
+          });
+
+        } catch (error) {
+          console.error('Erro ao registrar Service Worker:', error);
+          // Tentar novamente em 5 segundos
+          setTimeout(registerServiceWorker, 5000);
+        }
+      }
+
+      // Registrar SW quando a página carregar
+      window.addEventListener('load', registerServiceWorker);
+
+      // Se perder o registro do SW, tentar registrar novamente
+      navigator.serviceWorker.addEventListener('message', event => {
+        if (event.data === 'REGISTRATION_LOST') {
+          registerServiceWorker();
+        }
       });
     }
   </script>
