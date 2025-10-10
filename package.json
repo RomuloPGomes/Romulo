@@ -8,11 +8,17 @@
     "dev": "node server.js"
   },
   "dependencies": {
-    "express": "^4.18.2",
+    "canvas": "^3.2.0",
     "cors": "^2.8.5",
-    "dotenv": "^16.3.1"
+    "dotenv": "^16.3.1",
+    "express": "^4.21.2"
   },
-  "keywords": ["inspeção", "oae", "ia", "openai"],
+  "keywords": [
+    "inspeção",
+    "oae",
+    "ia",
+    "openai"
+  ],
   "author": "João Rômulo Gomes",
   "license": "MIT"
 }
