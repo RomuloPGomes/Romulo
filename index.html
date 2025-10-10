@@ -107,7 +107,7 @@
   </style>
 
   <script src="lib/xlsx.full.min.js"></script>
-  <script src="lib/dexie.js"></script>
+  <script src="js/excel-storage.js"></script>
 </head>
 
 <body>
@@ -866,30 +866,19 @@
       }
       window.showConfirm = showConfirm;
 
-      // ======== BANCO DE DADOS (DEXIE) ========
-      const db = new Dexie("OAE_INSPECTIONS_DB_V2");
-      db.version(1).stores({
-        inspecoes: '&id'
-      });
-
+      // ======== BANCO DE DADOS (EXCEL) ========
+      const db = new ExcelStorage();
       const appState = { db: {}, activeInspecaoId: null, editingRecordId: null };
 
-      // Garantir persistência Dexie ao reabrir offline
       let dbInitAttempts = 0;
       const MAX_DB_INIT_ATTEMPTS = 3;
 
       async function initializeDB() {
         try {
-          if (!db.isOpen()) {
-            await db.open();
-          }
+          const success = await db.init();
+          if (!success) throw new Error('Falha ao inicializar banco de dados');
           
-          const inspecoesArray = await db.inspecoes.toArray();
-          appState.db = inspecoesArray.reduce((acc, inspecao) => {
-            acc[inspecao.id] = inspecao;
-            return acc;
-          }, {});
-          
+          appState.db = await db.getAll();
           populateInspecaoSelector();
           
           if (Object.keys(appState.db).length > 0) {
@@ -907,7 +896,6 @@
             }
           }
           
-          // Indicar sucesso da inicialização
           showToast('Banco de dados carregado com sucesso', 'success');
           return true;
         } catch (error) {
@@ -918,7 +906,7 @@
             await new Promise(resolve => setTimeout(resolve, 1000));
             return initializeDB();
           } else {
-            showToast('Erro ao carregar banco de dados. Tente recarregar a página.', 'error');
+            showToast('Erro ao carregar banco de dados. Verifique se o arquivo Excel existe.', 'error');
             return false;
           }
         }
@@ -927,23 +915,10 @@
       // Inicializar DB no carregamento
       window.addEventListener('load', initializeDB);
       
-      // Reinicializar quando voltar online
+      // Tentar carregar novamente ao voltar online
       window.addEventListener('online', () => {
         dbInitAttempts = 0;
         initializeDB();
-      });
-      
-      // Tentar reinicializar se o DB falhar
-      db.on('ready', () => {
-        console.log('Dexie está pronto');
-        dbInitAttempts = 0;
-      });
-      
-      db.on('error', error => {
-        console.error('Erro no Dexie:', error);
-        if (dbInitAttempts < MAX_DB_INIT_ATTEMPTS) {
-          setTimeout(initializeDB, 1000);
-        }
       });
 
       // ======= ELEMENTOS DOM =======
