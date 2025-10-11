@@ -809,6 +809,21 @@
           <div class="bulleted">
             <textarea id="anomaliasResumo" class="textarea mono small" readonly aria-label="Resumo de anomalias"></textarea>
           </div>
+          <div class="hr"></div>
+          <div class="section" style="background:#fff;border:1px dashed #d8e3ef;margin-top:10px">
+            <div class="section-header"><h3>🖼️ Fotos relacionadas</h3></div>
+            <div style="overflow:auto">
+              <table id="anomaliasResumoTable" style="width:100%;border-collapse:collapse;font-size:.92rem">
+                <thead>
+                  <tr>
+                    <th style="text-align:left;border-bottom:1px solid #ddd;padding:6px">Resumo</th>
+                    <th style="text-align:left;border-bottom:1px solid #ddd;padding:6px">Fotos</th>
+                  </tr>
+                </thead>
+                <tbody id="anomaliasResumoBody"></tbody>
+              </table>
+            </div>
+          </div>
           <div class="form-row" style="margin-top:8px">
             <button type="button" id="gerarResumoAnomaliasBtn" class="btn btn-link">🔁 Gerar/Recriar</button>
             <button type="button" id="copiarResumoAnomaliasBtn" class="btn btn-link">📋 Copiar</button>
@@ -2129,7 +2144,57 @@
         return linhas.join('\n').trim();
       }
 
-      function gerarResumoAnomalias(){ anomaliasResumo.value = buildAnomaliasResumoTexto(); }
+      function buildResumoComFotos() {
+        if (!appState.activeInspecaoId) return [];
+        const ins = appState.db[appState.activeInspecaoId];
+        const regs = (ins && ins.registros) ? ins.registros : [];
+        const linhas = [];
+        // Para cada registro (exclui Foto Geral), monta a descrição curta e lista de fotos
+        regs.forEach(r => {
+          const nome = resolveElementoNome(r);
+          if (!nome) return;
+          let an = (r.anomalia || '').trim();
+          if (/^foto geral$/i.test(an)) return;
+          an = an.replace(/^\d+(?:\.\d+)*(?:-\d+(?:\.\d+)*)?\s*[-–:]?\s*/i, '').trim();
+          const numero = (r.numero_elemento || '').toString().padStart(2,'0');
+          const localParts = [];
+          if (r.vao) localParts.push(r.vao);
+          if (r.face) localParts.push(`Face ${r.face}`);
+          if (r.sentido_pista) localParts.push(`Sentido ${r.sentido_pista}`);
+          const local = localParts.length ? ` (${localParts.join(', ')})` : '';
+          const resumo = `${nome} ${numero}${local} com ${an}.`;
+          // Fotos: de fotoInicial até fotoFinal
+          const fi = parseInt(r.fotoInicial)||0, qf = parseInt(r.qtdFotos)||0;
+          const ff = (fi && qf) ? (fi+qf-1):'';
+          const fotos = fi && ff ? `${fi} a ${ff}` : (fi ? `${fi}` : '');
+          linhas.push({ resumo, fotos });
+        });
+        return linhas;
+      }
+
+      function renderResumoTabela() {
+        const tbody = document.getElementById('anomaliasResumoBody');
+        if (!tbody) return;
+        const linhas = buildResumoComFotos();
+        tbody.innerHTML = '';
+        if (!linhas.length) {
+          tbody.innerHTML = '<tr><td colspan="2" style="padding:8px;color:#6c757d">Sem itens para exibir.</td></tr>';
+          return;
+        }
+        linhas.forEach(l => {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td style="padding:6px;border-bottom:1px solid #eee">${esc(l.resumo)}</td>
+            <td style="padding:6px;border-bottom:1px solid #eee">${esc(l.fotos || '—')}</td>
+          `;
+          tbody.appendChild(tr);
+        });
+      }
+
+      function gerarResumoAnomalias(){ 
+        anomaliasResumo.value = buildAnomaliasResumoTexto(); 
+        renderResumoTabela();
+      }
       gerarResumoAnomaliasBtn.addEventListener('click', gerarResumoAnomalias);
       copiarResumoAnomaliasBtn.addEventListener('click', async ()=>{
         try{ await navigator.clipboard.writeText(anomaliasResumo.value||''); showToast('Resumo copiado!', 'info'); }catch{ showToast('Não foi possível copiar.', 'error'); }
