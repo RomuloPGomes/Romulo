@@ -2019,15 +2019,16 @@
         XLSX.utils.book_append_sheet(wb, createSummarySheet('Resumo de Características', caracteristicasTexto.value), 'Resumo Características');
         XLSX.utils.book_append_sheet(wb, createSummarySheet('Resumo de Via e Sinalização', viasTexto.value), 'Resumo Via_Sinalizacao');
 
-        // Resumo de Anomalias (estruturado): [Resumo, Num Fotos] — exclui "Foto Geral"
-        const resumoAnomLinhas = (function(){
+        // Resumo de Anomalias (mantém resumo) + colunas por número de foto (sem ranges)
+        const resumoAnomData = (function(){
           const ins = appState.db[appState.activeInspecaoId];
           const regs = ins?.registros || [];
           const rows = [];
+          let maxFotos = 0;
           regs.forEach(r => {
             let an = (r.anomalia || '').trim();
             if (!an || /^foto geral$/i.test(an)) return; // excluir foto geral
-            // remover códigos
+            // remover códigos numéricos do início
             an = an.replace(/^\d+(?:\.\d+)*(?:-\d+(?:\.\d+)*)?\s*[-–:]?\s*/i, '').trim();
             const nome = resolveElementoNome(r) || '';
             const numero = (r.numero_elemento || '').toString().padStart(2,'0');
@@ -2037,15 +2038,28 @@
             if (r.sentido_pista) localParts.push(`Sentido ${r.sentido_pista}`);
             const local = localParts.length ? ` (${localParts.join(', ')})` : '';
             const resumo = `${nome} ${numero}${local} com ${an}.`;
-            // fotos
+            // fotos individuais
             const fi = parseInt(r.fotoInicial)||0, qf = parseInt(r.qtdFotos)||0;
-            const ff = (fi && qf) ? (fi+qf-1):'';
-            const fotos = fi && ff ? `${fi} a ${ff}` : (fi ? `${fi}` : '');
-            rows.push([resumo, fotos]);
+            const fotosNums = [];
+            if (fi && qf) {
+              for (let n = fi; n < fi + qf; n++) fotosNums.push(n);
+            } else if (fi) {
+              fotosNums.push(fi);
+            }
+            if (fotosNums.length > maxFotos) maxFotos = fotosNums.length;
+            rows.push({ resumo, fotosNums });
           });
-          return rows;
+          return { rows, maxFotos };
         })();
-  const wsResumoAn = XLSX.utils.aoa_to_sheet([["Resumo","Num Fotos"], ...resumoAnomLinhas]);
+        // Montar header dinâmico: Resumo, Foto 1..Foto N
+        const headerResumo = ["Resumo"]; for (let i=1;i<=resumoAnomData.maxFotos;i++) headerResumo.push(`Foto ${i}`);
+        const resumoAnomLinhas = resumoAnomData.rows.map(row => {
+          const line = [row.resumo, ...row.fotosNums];
+          // padding com vazio até maxFotos
+          while (line.length < 1 + resumoAnomData.maxFotos) line.push('');
+          return line;
+        });
+        const wsResumoAn = XLSX.utils.aoa_to_sheet([headerResumo, ...resumoAnomLinhas]);
         XLSX.utils.book_append_sheet(wb, wsResumoAn, 'Resumo Anomalias');
 
         // Resumo de Elementos (somente Foto Geral)
