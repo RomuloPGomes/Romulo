@@ -2,3 +2,21 @@ node_modules/
 .DS_Store
 *.log
 www/node_modules/
+
+# Android/Gradle
+android/.gradle/
+android/.idea/
+android/local.properties
+android/**/build/
+android/**/captures/
+android/**/intermediates/
+android/**/generated/
+android/**/reports/
+android/**/outputs/
+android/**/release/
+*.keystore
+*.jks
+*.keystore.properties
+*.gradle
+gradle-app.setting
+
