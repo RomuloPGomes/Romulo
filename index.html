@@ -2033,12 +2033,12 @@
             const sig = resolveElementoSigla(r) || '';
             if (!nome) return;
 
-      let an = (r.anomalia || '').trim();
+            let an = (r.anomalia || '').trim();
       // Ignorar itens de Foto Geral no resumo
       if (/^foto geral$/i.test(an)) return;
             if (!an) return;
-            an = an.replace(/^\d+(?:\.\d+)*(?:-\d+(?:\d+)*)?\s*-\s*/i, '').trim();
-            an = an.charAt(0).toLowerCase() + an.slice(1);
+            // Remover códigos no início (ex.: "1.1 - ", "1.5-1.17 - ", ou apenas "1.1 ")
+            an = an.replace(/^\d+(?:\.\d+)*(?:-\d+(?:\.\d+)*)?\s*[-–:]?\s*/i, '').trim();
 
             const elKey = `${nome}|||${sig}`;
             if (!grupos[elKey]) grupos[elKey] = {};
@@ -2056,10 +2056,10 @@
         });
 
         const linhas = [];
-        Object.keys(grupos).sort().forEach(elKey => {
-            const [nome, sig] = elKey.split('|||');
-            const sigTxt = sig ? ` - (${sig})` : '';
-            linhas.push(`${nome}${sigTxt}:`);
+    Object.keys(grupos).sort().forEach(elKey => {
+      const [nome] = elKey.split('|||');
+      // Apenas o nome do elemento, sem sigla
+      linhas.push(`${nome}:`);
 
             Object.keys(grupos[elKey]).sort().forEach(an => {
                 const anomaliaItems = grupos[elKey][an];
@@ -2085,7 +2085,7 @@
                         groupByNumber[item.numPad].items.push(item);
                     });
 
-                    const prefix = sig || nome;
+                    const prefix = nome;
                     const partes = [];
                     const sortedNumbers = Object.keys(groupByNumber).sort((a, b) => parseInt(a, 10) - parseInt(b, 10));
 
