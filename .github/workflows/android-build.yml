@@ -44,6 +44,10 @@ jobs:
       - name: Accept Android SDK licenses
         run: yes | sdkmanager --licenses
 
+      - name: Configure sdk.dir for Gradle
+        run: |
+          echo "sdk.dir=${ANDROID_SDK_ROOT:-$ANDROID_HOME}" > android/local.properties
+
       - name: Cache Gradle
         uses: gradle/actions/setup-gradle@v4
 

@@ -1,5 +1,7 @@
 # InspcIA - Sistema de Inspeção OAE
 
+[![Android Build](https://github.com/RomuloPGomes/Romulo/workflows/Android%20Build/badge.svg)](https://github.com/RomuloPGomes/Romulo/actions/workflows/android-build.yml)
+
 Sistema offline para inspeções de Obras de Arte Especiais (OAE).
 
 ## 🚀 Como executar
