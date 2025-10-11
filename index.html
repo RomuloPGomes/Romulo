@@ -121,6 +121,7 @@
 
   <script src="lib/xlsx.full.min.js"></script>
   <script src="js/excel-storage.js"></script>
+  <script src="js/excel-templates.js"></script>
 </head>
 
 <body>
@@ -1591,7 +1592,134 @@
       });
 
       // ====== Download template + Import
-      //... (Ocultado para economizar espaço, mas está no código)
+      const downloadTemplateBtn = document.getElementById('downloadTemplateBtn');
+      const importDataBtn = document.getElementById('importDataBtn');
+      const fileInput = document.getElementById('fileInput');
+      const importStatus = document.getElementById('importStatus');
+      const importMessage = document.getElementById('importMessage');
+
+      // Download template
+      downloadTemplateBtn.addEventListener('click', () => {
+        const wb = ExcelTemplates.createTemplateWorkbook();
+        XLSX.writeFile(wb, 'modelo_inspecao.xlsx');
+      });
+
+      downloadTemplateBtn.addEventListener('click', () => {
+        const wb = XLSX.utils.book_new();
+        
+        // Planilha de Lista de Obras
+        const wsLista = XLSX.utils.aoa_to_sheet([
+          ['Concessionária', 'Rodovia', 'KM', 'Nome da Obra', 'Data da Inspeção', 'Inspetor'],
+          ['EcoRodovias', 'BR-101', '123+400', 'Ponte Rio das Ostras', '2025-10-11', 'João Silva'],
+          ['EcoRodovias', 'BR-101', '145+200', 'Viaduto Ferroviário', '2025-10-11', 'João Silva'],
+          ['', '', '', '', '', ''],
+          ['', '', '', '', '', ''],
+          ['', '', '', '', '', ''],
+          ['', '', '', '', '', ''],
+          ['', '', '', '', '', ''],
+          ['', '', '', '', '', ''],
+          ['', '', '', '', '', ''],
+          ['', '', '', '', '', ''],
+          ['INSTRUÇÕES:', '', '', '', '', ''],
+          ['1. Preencha os dados básicos de todas as obras nesta aba', '', '', '', '', ''],
+          ['2. Use uma linha para cada obra', '', '', '', '', ''],
+          ['3. Para cada obra, preencha os detalhes nas outras abas', '', '', '', '', ''],
+          ['4. Mantenha o padrão KM+M (exemplo: 123+400)', '', '', '', '', '']
+        ]);
+        
+        // Ajustar largura das colunas
+        wsLista['!cols'] = [
+          {wch: 20}, // Concessionária
+          {wch: 15}, // Rodovia
+          {wch: 12}, // KM
+          {wch: 35}, // Nome da Obra
+          {wch: 15}, // Data
+          {wch: 20}  // Inspetor
+        ];
+        
+        XLSX.utils.book_append_sheet(wb, wsLista, 'Lista de Obras');
+        
+        // Planilha de Dados Detalhados
+        const wsDD = XLSX.utils.aoa_to_sheet([
+          ['Rodovia', 'KM', 'Latitude', 'Longitude', 'Sentido'],
+          ['BR-101', '123+400', '-22.4567', '-42.7890', 'Norte'],
+          ['BR-101', '145+200', '-22.5678', '-42.8901', 'Sul'],
+          ['', '', '', '', ''],
+          ['', '', '', '', ''],
+          ['INSTRUÇÕES:', '', '', '', ''],
+          ['1. Preencha os dados de localização de cada obra', '', '', '', ''],
+          ['2. Mantenha correspondência com a aba Lista de Obras', '', '', '', '']
+        ]);
+        
+        // Ajustar largura das colunas
+        wsDD['!cols'] = [
+          {wch: 15}, // Rodovia
+          {wch: 12}, // KM
+          {wch: 15}, // Latitude
+          {wch: 15}, // Longitude
+          {wch: 15}  // Sentido
+        ];
+        
+        XLSX.utils.book_append_sheet(wb, wsDD, 'Dados Detalhados');
+        
+        // Planilha de Características
+        const wsCG = XLSX.utils.aoa_to_sheet([
+          ['Rodovia', 'KM', 'Comp. total (m)', 'Larg. total (m)', 'Larg. útil (m)', 'Sentido crescente', 'Qtde vãos', 'Pilares', 'Juntas', 'Vãos-tipo', 'Tabuleiro-tipo', 'Tip. Long.', 'Tip. Transv.', 'Mesoestrutura', 'Infraestrutura', 'Sist. construtivos', 'Natureza transp.', 'Materiais', 'Qtde apoios', 'Gabarito sob (m)', 'Gabarito sobre (m)', 'Navegável Altura (m)', 'Navegável Largura (m)'],
+          ['BR-101', '123+400', '150', '12.5', '11', 'Norte', '3', 'P1, P2', 'JD1, JD2', 'Isostático', 'Laje', 'Biapoiado', 'Laje', 'Pilares isolados', 'Tubulões', 'Moldado no local', 'Rodovia', 'Concreto armado (CA)', '6', '5.5', '', '', ''],
+          ['BR-101', '145+200', '80', '14', '12.8', 'Sul', '2', 'P1', 'JD1', 'Contínuo', 'Duas vigas', 'Contínua', 'Duas vigas', 'Pilares isolados', 'Estaca escavada', 'Moldado no local', 'Ferrovia', 'Concreto armado (CA)', '4', '6.5', '', '', ''],
+          ['', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', ''],
+          ['', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '']
+        ]);
+
+        // Planilha de Via/Sinalização
+        const wsVS = XLSX.utils.aoa_to_sheet([
+          ['SOBRE: tipo','SOBRE: faixas A','SOBRE: faixas B','SOBRE: barreira','SOBRE: passeios','SOBRE: guarda-corpos','SOBRE: tarjas','SOBRE: pintura','SOBRE: sinal perigo','SOBRE: atenuadores','SOBRE: sinal lateral','SOBRE: sinal vertical','SOBRE: iluminação','SOBRE: cond. iluminação','SOBRE: obs', 'SOB: tipo','SOB: faixas A','SOB: faixas B','SOB: sinal vertical','SOB: iluminação','SOB: cond. iluminação','SOB: obs'],
+          ['','','','','','','','','','','','','','','','','','','','','','']
+        ]);
+        XLSX.utils.book_append_sheet(wb, wsVS, 'Via_Sinalização');
+
+        // Planilha de Registros
+        const wsR = XLSX.utils.aoa_to_sheet([
+          ['ID','Elemento (extenso)','Sigla','Número','Face','Vão','Vista','Sentido pista','Anomalia','Comp. (m)','Larg. (m)','Abertura','Tipo Foto','Foto Inicial','Foto Final','Qtd Fotos','Observações'],
+          ['1','Pilar','P','01','Norte','Vão 01','Norte - Sul','','1.1 - Manchas de umidade','0.5','0.3','','camera','1','2','2','Exemplo de registro']
+        ]);
+        XLSX.utils.book_append_sheet(wb, wsR, 'Registros');
+        
+        XLSX.writeFile(wb, 'modelo_inspecao.xlsx');
+      });
+
+      importDataBtn.addEventListener('click', () => fileInput.click());
+      
+      fileInput.addEventListener('change', async () => {
+        const file = fileInput.files[0];
+        if (!file) return;
+
+        try {
+          importStatus.style.display = 'block';
+          importMessage.textContent = 'Importando planilha...';
+          importMessage.style.color = '#27ae60';
+          importMessage.style.backgroundColor = '#d4edda';
+
+          await db.importFromExcel(file);
+          appState.db = await db.getAll();
+          populateInspecaoSelector();
+
+          importMessage.textContent = 'Planilha importada com sucesso!';
+          setTimeout(() => {
+            importStatus.style.display = 'none';
+          }, 3000);
+
+          showToast('Planilha importada com sucesso!', 'success');
+        } catch (error) {
+          console.error('Erro ao importar:', error);
+          importMessage.textContent = 'Erro ao importar planilha';
+          importMessage.style.color = '#e74c3c';
+          importMessage.style.backgroundColor = '#f8d7da';
+          showToast('Erro ao importar planilha. Verifique o formato.', 'error');
+        }
+
+        fileInput.value = ''; // Limpa o input
+      });
 
       // ====== RESUMO DE ANOMALIAS (lógica atualizada) ======
       function buildAnomaliasResumoTexto() {
