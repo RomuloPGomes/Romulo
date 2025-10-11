@@ -81,7 +81,7 @@
     .registro-item-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:8px}
     .registro-item-header h4{color:var(--ink);font-size:1rem;margin:0;flex:1}
     .registro-item-actions button{font-size:.8rem;padding:6px 10px;margin-left:6px;border-radius:16px}
-    .tabs{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;background:#f3f5f7;border-radius:12px;margin-bottom:12px;padding:6px}
+  .tabs{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;background:#f3f5f7;border-radius:12px;margin-bottom:12px;padding:6px}
     @media (max-width:520px){.tabs{grid-template-columns:repeat(3,1fr)}}
     .tab{padding:10px;border:none;border-radius:10px;background:#fff;color:#586774;font-weight:700}
     .tab.active{background:var(--pri);color:#fff}
@@ -336,6 +336,7 @@
         <button class="tab" data-tab="caracteristicas_gerais" onclick="showTab('caracteristicas_gerais', this)" role="tab" aria-selected="false" disabled>Características</button>
         <button class="tab" data-tab="pistas_sinalizacao" onclick="showTab('pistas_sinalizacao', this)" role="tab" aria-selected="false" disabled>Via/Sinal.</button>
         <button class="tab" data-tab="anomalias_tab" onclick="showTab('anomalias_tab', this)" role="tab" aria-selected="false" disabled>Anomalias</button>
+        <button class="tab" data-tab="gastos" onclick="showTab('gastos', this)" role="tab" aria-selected="false" disabled>Gastos</button>
       </div>
 
       <div id="inspecoes" class="tab-content active" role="tabpanel">
@@ -831,6 +832,69 @@
           <p class="hint">Formato evita ambiguidade: cada número traz seu próprio local entre parênteses (ex.: <span class="mono">02 (Vão 05)</span> e <span class="mono">04 (Vão 09, Face Norte)</span>).</p>
         </div>
       </div>
+
+      <div id="gastos" class="tab-content" role="tabpanel">
+        <div class="section">
+          <div class="section-header"><h3>💰 Controle de Gastos (por Concessionária)</h3></div>
+          <p class="hint">Os valores aqui são compartilhados entre todas as inspeções da mesma concessionária.</p>
+          <div id="gastosSemConc" class="photo-info" style="display:none"><p>Preencha o campo Concessionária na aba Dados para habilitar o controle de gastos.</p></div>
+          <div id="gastosConteudo">
+            <div class="form-row">
+              <div class="form-group">
+                <label for="gastosVerbaTotal">Verba Total (R$):</label>
+                <input id="gastosVerbaTotal" type="number" step="0.01" min="0" />
+              </div>
+              <div class="form-group" style="display:flex;align-items:flex-end">
+                <button id="gastosSalvarVerbaBtn" type="button" class="btn btn-link">💾 Salvar Verba</button>
+              </div>
+            </div>
+
+            <div class="section" style="border-left-color:#27ae60;background:#fff">
+              <div class="section-header"><h3>➕ Adicionar Gasto</h3></div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="gastosCategoria">Categoria:</label>
+                  <select id="gastosCategoria">
+                    <option>Hospedagem</option>
+                    <option>Alimentação</option>
+                    <option>Combustível</option>
+                    <option>Outros</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="gastosValor">Valor (R$):</label>
+                  <input id="gastosValor" type="number" step="0.01" min="0.01" />
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="gastosData">Dia:</label>
+                  <input id="gastosData" type="date" />
+                </div>
+                <div class="form-group">
+                  <label for="gastosInfo">Informações adicionais:</label>
+                  <input id="gastosInfo" type="text" placeholder="Detalhes do gasto" />
+                </div>
+              </div>
+              <button id="gastosAddBtn" type="button" class="btn btn-primary">Adicionar Gasto</button>
+            </div>
+
+            <div class="section" style="border-left-color:#8c8cff">
+              <div class="section-header"><h3>📊 Resumo</h3></div>
+              <div class="form-row">
+                <div class="form-group"><label>Total Verba</label><div id="gastosResumoVerba" class="pill">R$ 0,00</div></div>
+                <div class="form-group"><label>Total Gasto</label><div id="gastosResumoGasto" class="pill">R$ 0,00</div></div>
+              </div>
+              <div class="form-group"><label>Saldo Disponível</label><div id="gastosResumoSaldo" class="pill">R$ 0,00</div></div>
+            </div>
+
+            <div class="section">
+              <div class="section-header"><h3>🧾 Lista de Gastos</h3></div>
+              <div id="gastosLista" class="registros-list" style="max-height:280px"></div>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
 
     <footer class="footer"><p>Desenvolvido por: João Rômulo Gomes</p></footer>
@@ -985,6 +1049,7 @@
       if (tabName==='caracteristicas_gerais') gerarTextoCaracteristicas();
       if (tabName==='pistas_sinalizacao') gerarTextoVias();
       if (tabName==='anomalias_tab') gerarResumoAnomalias();
+      if (tabName==='gastos') gastosRender();
     }
     function pad2(n){return String(n).padStart(2,'0')}
     function joinComE(arr){ if(arr.length<=1) return arr[0]||''; if(arr.length===2) return `${arr[0]} e ${arr[1]}`; return `${arr.slice(0,-1).join(', ')} e ${arr[arr.length-1]}`; }
@@ -1259,6 +1324,108 @@
       const anomaliasResumo = document.getElementById('anomaliasResumo');
       const gerarResumoAnomaliasBtn = document.getElementById('gerarResumoAnomaliasBtn');
       const copiarResumoAnomaliasBtn = document.getElementById('copiarResumoAnomaliasBtn');
+      // Gastos DOM
+      const gastosSemConc = document.getElementById('gastosSemConc');
+      const gastosConteudo = document.getElementById('gastosConteudo');
+      const gastosVerbaTotal = document.getElementById('gastosVerbaTotal');
+      const gastosSalvarVerbaBtn = document.getElementById('gastosSalvarVerbaBtn');
+      const gastosCategoria = document.getElementById('gastosCategoria');
+      const gastosValor = document.getElementById('gastosValor');
+      const gastosData = document.getElementById('gastosData');
+      const gastosInfo = document.getElementById('gastosInfo');
+      const gastosAddBtn = document.getElementById('gastosAddBtn');
+      const gastosResumoVerba = document.getElementById('gastosResumoVerba');
+      const gastosResumoGasto = document.getElementById('gastosResumoGasto');
+      const gastosResumoSaldo = document.getElementById('gastosResumoSaldo');
+      const gastosLista = document.getElementById('gastosLista');
+
+      // ====== Armazenamento de Gastos por Concessionária ======
+      const GASTOS_KEY = 'INSPECOES_GASTOS_POR_CONC';
+      function loadGastosStore(){
+        try{ return JSON.parse(localStorage.getItem(GASTOS_KEY) || '{}') || {}; }catch{ return {}; }
+      }
+      function saveGastosStore(store){ localStorage.setItem(GASTOS_KEY, JSON.stringify(store || {})); }
+      function concKey(){
+        const conc = dadosGeraisFields.concessionaria?.value?.trim();
+        return conc || '';
+      }
+      function getConcGastos(store){
+        const key = concKey(); if(!key) return null;
+        if(!store[key]) store[key] = { verba: 0, itens: [] };
+        return store[key];
+      }
+      function brl(v){
+        const n = Number(v)||0; return n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+      }
+      function gastosRender(){
+        const key = concKey();
+        const hasConc = !!key;
+        gastosSemConc.style.display = hasConc ? 'none' : '';
+        gastosConteudo.style.display = hasConc ? '' : 'none';
+        if(!hasConc) return;
+        const store = loadGastosStore();
+        const concData = getConcGastos(store);
+        gastosVerbaTotal.value = concData.verba || 0;
+        const totalGasto = (concData.itens||[]).reduce((s,i)=> s + (Number(i.valor)||0), 0);
+        const saldo = (Number(concData.verba)||0) - totalGasto;
+        gastosResumoVerba.textContent = brl(concData.verba||0);
+        gastosResumoGasto.textContent = brl(totalGasto);
+        gastosResumoSaldo.textContent = brl(saldo);
+        // lista
+        gastosLista.innerHTML = '';
+        if(!(concData.itens||[]).length){
+          gastosLista.innerHTML = '<p style="text-align:center;color:#6c757d;padding:16px">Nenhum gasto cadastrado.</p>';
+        } else {
+          concData.itens.slice().reverse().forEach((g,idx)=>{
+            const el = document.createElement('div');
+            el.className = 'registro-item';
+            el.innerHTML = `
+              <div class="registro-item-header">
+                <h4>${esc(g.categoria)} — ${brl(g.valor)}</h4>
+                <div class="registro-item-actions">
+                  <button class="btn btn-secondary" data-del="1" data-id="${g.id}">Excluir</button>
+                </div>
+              </div>
+              <p><strong>Data:</strong> ${esc(g.data || '—')}</p>
+              <p><strong>Info:</strong> ${esc(g.info || '—')}</p>
+            `;
+            gastosLista.appendChild(el);
+          });
+          // bind exclusão
+          gastosLista.querySelectorAll('button[data-del]')?.forEach(btn=>{
+            btn.addEventListener('click', async ()=>{
+              const id = btn.getAttribute('data-id');
+              const ok = await showConfirm('Excluir este gasto?'); if(!ok) return;
+              const store = loadGastosStore();
+              const data = getConcGastos(store); if(!data) return;
+              data.itens = (data.itens||[]).filter(x=> String(x.id)!==String(id));
+              saveGastosStore(store);
+              gastosRender();
+              showToast('Gasto excluído.', 'success');
+            });
+          });
+        }
+      }
+      gastosSalvarVerbaBtn?.addEventListener('click', ()=>{
+        const key = concKey(); if(!key) { showToast('Defina a Concessionária em Dados.', 'error'); return; }
+        const v = Number(gastosVerbaTotal.value); if(isNaN(v) || v<0){ showToast('Valor de verba inválido.', 'error'); return; }
+        const store = loadGastosStore();
+        const data = getConcGastos(store); data.verba = v; saveGastosStore(store);
+        gastosRender(); showToast('Verba salva.', 'success');
+      });
+      gastosAddBtn?.addEventListener('click', ()=>{
+        const key = concKey(); if(!key) { showToast('Defina a Concessionária em Dados.', 'error'); return; }
+        const valor = Number(gastosValor.value); if(isNaN(valor) || valor<=0){ showToast('Informe um valor válido.', 'error'); return; }
+        const categoria = gastosCategoria.value || 'Outros';
+        const data = gastosData.value || new Date().toISOString().split('T')[0];
+        const info = gastosInfo.value || '';
+        const store = loadGastosStore(); const concData = getConcGastos(store);
+        concData.itens = concData.itens || [];
+        concData.itens.push({ id: Date.now().toString(36), categoria, valor, data, info });
+        saveGastosStore(store);
+        gastosValor.value=''; gastosInfo.value=''; // manter categoria/data
+        gastosRender(); showToast('Gasto adicionado.', 'success');
+      });
 
       // ====== Monta SELECT de Elementos
       function buildElementoOptions(){
@@ -1476,6 +1643,7 @@
           gerarTextoCaracteristicas && gerarTextoCaracteristicas();
           gerarTextoVias && gerarTextoVias();
           gerarResumoAnomalias && gerarResumoAnomalias();
+          gastosRender && gastosRender();
         }, 0);
       }
 
@@ -1489,6 +1657,7 @@
           gerarTextoCaracteristicas && gerarTextoCaracteristicas();
           gerarTextoVias && gerarTextoVias();
           gerarResumoAnomalias && gerarResumoAnomalias();
+          gastosRender && gastosRender();
         }, 0);
       }
 
