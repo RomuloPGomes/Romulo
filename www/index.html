@@ -2015,7 +2015,7 @@
         const wsR = XLSX.utils.aoa_to_sheet([['ID','Elemento (extenso)','Sigla','Número','Face','Vão','Vista','Sentido pista','Anomalia','Comp. (m)','Larg. (m)','Abertura','Tipo Foto','Foto Inicial','Foto Final','Qtd Fotos','Observações'], ...dataR]);
         XLSX.utils.book_append_sheet(wb, wsR, 'Registros');
         
-        const createSummarySheet = (title, content) => XLSX.utils.aoa_to_sheet([[title], ...String(content||'').split('\n').map(line => [line])]);
+  const createSummarySheet = (title, content) => XLSX.utils.aoa_to_sheet([[title], ...String(content||'').split('\n').map(line => [line])]);
         XLSX.utils.book_append_sheet(wb, createSummarySheet('Resumo de Características', caracteristicasTexto.value), 'Resumo Características');
         XLSX.utils.book_append_sheet(wb, createSummarySheet('Resumo de Via e Sinalização', viasTexto.value), 'Resumo Via_Sinalizacao');
 
@@ -2045,7 +2045,7 @@
           });
           return rows;
         })();
-        const wsResumoAn = XLSX.utils.aoa_to_sheet([["Resumo","Num Fotos"], ...resumoAnomLinhas]);
+  const wsResumoAn = XLSX.utils.aoa_to_sheet([["Resumo","Num Fotos"], ...resumoAnomLinhas]);
         XLSX.utils.book_append_sheet(wb, wsResumoAn, 'Resumo Anomalias');
 
         // Resumo de Elementos (somente Foto Geral)
@@ -2073,6 +2073,30 @@
         })();
   const wsResumoElem = XLSX.utils.aoa_to_sheet([["Resumo","Num Fotos"], ...resumoElemLinhas]);
         XLSX.utils.book_append_sheet(wb, wsResumoElem, 'Resumo Elementos');
+
+        // Gastos (por Concessionária)
+        try {
+          const conc = (dg.concessionaria || '').trim();
+          const store = (typeof loadGastosStore === 'function') ? loadGastosStore() : {};
+          const concData = conc ? (store[conc] || { verba: 0, itens: [] }) : { verba: 0, itens: [] };
+          const totalGasto = (concData.itens||[]).reduce((s,i)=> s + (Number(i.valor)||0), 0);
+          const saldo = (Number(concData.verba)||0) - totalGasto;
+          const gastosRows = [
+            ['Concessionária', conc || '—'],
+            ['Verba Total (R$)', Number(concData.verba)||0],
+            ['Total Gasto (R$)', totalGasto],
+            ['Saldo Disponível (R$)', saldo],
+            [''],
+            ['Categoria','Valor (R$)','Data','Informações']
+          ];
+          (concData.itens||[]).forEach(g=>{
+            gastosRows.push([g.categoria||'—', Number(g.valor)||0, g.data||'', g.info||'']);
+          });
+          const wsGastos = XLSX.utils.aoa_to_sheet(gastosRows);
+          XLSX.utils.book_append_sheet(wb, wsGastos, 'Gastos');
+        } catch (e) {
+          console.warn('Falha ao montar planilha de Gastos:', e);
+        }
 
         const nomeArquivo = `inspecao_${appState.activeInspecaoId}`.replace(/[^a-zA-Z0-9\-_]/g,'_');
         showToast('Gerando planilha...', 'info', 2000);
