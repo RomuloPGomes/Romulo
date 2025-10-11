@@ -17,6 +17,5 @@ android/**/release/
 *.keystore
 *.jks
 *.keystore.properties
-*.gradle
-gradle-app.setting
+/.gradle/
 
