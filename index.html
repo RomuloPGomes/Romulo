@@ -1329,25 +1329,57 @@
         const ids = Object.keys(appState.db).sort();
         if(!ids.length){ list.innerHTML='<p style="text-align:center;color:#6c757d;padding:16px">Nenhuma inspeção criada ainda.</p>'; return; }
         list.innerHTML='';
+
+        // Agrupar por Concessionária > Rodovia
+        const grupos = {};
         ids.forEach(id=>{
           const ins = appState.db[id];
-          const el = document.createElement('div');
-          el.className='registro-item';
-          el.innerHTML = `
-            <div class="registro-item-header">
-              <h4>${esc(id)}</h4>
-              <div class="registro-item-actions">
-                <button class="btn btn-link" onclick="selectInspecao('${id}')" aria-label="Selecionar inspeção">Selecionar</button>
-                <button class="btn btn-secondary" onclick="deleteInspecao('${id}')" aria-label="Excluir inspeção">Excluir</button>
-              </div>
-            </div>
-            <p><strong>Concessionária:</strong> ${esc(ins.dadosGerais.concessionaria || '—')}</p>
-            <p><strong>Obra:</strong> ${esc(ins.dadosGerais.nome_obra || '—')}</p>
-            <p><strong>Rodovia:</strong> ${esc(ins.dadosGerais.rodovia || '—')}</p>
-            <p><strong>KM:</strong> ${esc(ins.dadosGerais.km || '—')}</p>
-            <p><strong>Registros:</strong> <span class="pill">${ins.registros.length}</span></p>
-          `;
-          list.appendChild(el);
+          const conc = (ins?.dadosGerais?.concessionaria || '— Sem concessionária').trim() || '— Sem concessionária';
+          const rod = (ins?.dadosGerais?.rodovia || '— Sem rodovia').trim() || '— Sem rodovia';
+          if(!grupos[conc]) grupos[conc] = {};
+          if(!grupos[conc][rod]) grupos[conc][rod] = [];
+          grupos[conc][rod].push({ id, ins });
+        });
+
+        // Ordenar e renderizar
+        Object.keys(grupos).sort((a,b)=> a.localeCompare(b,'pt')).forEach(conc=>{
+          const concEl = document.createElement('div');
+          concEl.className = 'section';
+          concEl.style.borderLeftColor = '#2c3e50';
+          concEl.innerHTML = `<div class="section-header"><h3>🏢 ${esc(conc)}</h3></div>`;
+
+          Object.keys(grupos[conc]).sort((a,b)=> a.localeCompare(b,'pt')).forEach(rod=>{
+            const rodEl = document.createElement('div');
+            rodEl.className = 'section';
+            rodEl.style.marginTop = '8px';
+            rodEl.style.background = '#fff';
+            rodEl.style.borderLeftColor = '#8ca0b3';
+            rodEl.innerHTML = `<div class="section-header"><h3>🛣️ ${esc(rod)}</h3></div>`;
+
+            grupos[conc][rod]
+              .sort((a,b)=> a.id.localeCompare(b.id,'pt'))
+              .forEach(({id, ins})=>{
+                const el = document.createElement('div');
+                el.className='registro-item';
+                el.innerHTML = `
+                  <div class="registro-item-header">
+                    <h4>${esc(id)}</h4>
+                    <div class="registro-item-actions">
+                      <button class="btn btn-link" onclick="selectInspecao('${id}')" aria-label="Selecionar inspeção">Selecionar</button>
+                      <button class="btn btn-secondary" onclick="deleteInspecao('${id}')" aria-label="Excluir inspeção">Excluir</button>
+                    </div>
+                  </div>
+                  <p><strong>Obra:</strong> ${esc(ins.dadosGerais.nome_obra || '—')}</p>
+                  <p><strong>KM:</strong> ${esc(ins.dadosGerais.km || '—')}</p>
+                  <p><strong>Registros:</strong> <span class="pill">${ins.registros.length}</span></p>
+                `;
+                rodEl.appendChild(el);
+              });
+
+            concEl.appendChild(rodEl);
+          });
+
+          list.appendChild(concEl);
         });
       };
       const populateInspecaoSelector = ()=>{
