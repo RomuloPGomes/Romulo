@@ -40,13 +40,17 @@ jobs:
       - name: Install Android SDK packages
         run: |
           sdkmanager --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+      - name: Accept Android SDK licenses
+        run: yes | sdkmanager --licenses
 
       - name: Cache Gradle
         uses: gradle/actions/setup-gradle@v4
 
       - name: Assemble Release APK
         working-directory: android
-        run: ./gradlew assembleRelease --stacktrace
+        run: |
+          set -o pipefail
+          ./gradlew --no-daemon --warning-mode all assembleRelease --stacktrace | tee ../gradle-assembleRelease.log
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -55,7 +59,9 @@ jobs:
 
       - name: Bundle Release AAB
         working-directory: android
-        run: ./gradlew bundleRelease --stacktrace
+        run: |
+          set -o pipefail
+          ./gradlew --no-daemon --warning-mode all bundleRelease --stacktrace | tee ../gradle-bundleRelease.log
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -63,13 +69,26 @@ jobs:
           ANDROID_KEY_ALIAS_PASSWORD: ${{ secrets.ANDROID_KEY_ALIAS_PASSWORD }}
 
       - name: Upload APK
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: app-release-apk
           path: android/app/build/outputs/apk/release/*.apk
 
       - name: Upload AAB
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: app-release-aab
           path: android/app/build/outputs/bundle/release/*.aab
+
+      - name: Upload build logs (always)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-release-build-logs
+          path: |
+            android/gradle-assembleRelease.log
+            android/gradle-bundleRelease.log
+            android/app/build/outputs/logs/**
+            android/app/build/reports/**

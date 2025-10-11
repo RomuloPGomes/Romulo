@@ -40,16 +40,31 @@ jobs:
       - name: Install Android SDK packages
         run: |
           sdkmanager --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+      - name: Accept Android SDK licenses
+        run: yes | sdkmanager --licenses
 
       - name: Cache Gradle
         uses: gradle/actions/setup-gradle@v4
 
       - name: Assemble Debug
         working-directory: android
-        run: ./gradlew assembleDebug --stacktrace
+        run: |
+          set -o pipefail
+          ./gradlew --no-daemon --warning-mode all assembleDebug --stacktrace | tee ../gradle-assembleDebug.log
 
       - name: Upload APK artifact
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: app-debug-apk
           path: android/app/build/outputs/apk/debug/*.apk
+
+      - name: Upload build logs (always)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-debug-build-logs
+          path: |
+            android/gradle-assembleDebug.log
+            android/app/build/outputs/logs/**
+            android/app/build/reports/**
