@@ -16,10 +16,30 @@ android {
             ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    
+    // Assinatura condicional via variáveis de ambiente (CI)
+    def keystoreB64 = System.getenv('ANDROID_KEYSTORE_BASE64')
+    def signingReady = keystoreB64 != null && !keystoreB64.trim().isEmpty()
+    if (signingReady) {
+        def decoded = java.util.Base64.decoder.decode(keystoreB64)
+        def ksFile = new File(projectDir, 'release.keystore')
+        ksFile.bytes = decoded
+        signingConfigs {
+            release {
+                storeFile file(ksFile)
+                storePassword System.getenv('ANDROID_KEYSTORE_PASSWORD') ?: ''
+                keyAlias System.getenv('ANDROID_KEY_ALIAS') ?: ''
+                keyPassword System.getenv('ANDROID_KEY_ALIAS_PASSWORD') ?: ''
+            }
+        }
+    }
     buildTypes {
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            if (signingReady) {
+                signingConfig signingConfigs.release
+            }
         }
     }
 }
