@@ -1501,26 +1501,50 @@
       // ====== Persistência on-blur
       Object.values(dadosGeraisFields).forEach(f=> f.addEventListener('blur', saveActiveInspecaoData));
 
-      // ====== Geolocalização
-      getCoordsBtn.addEventListener('click', ()=>{
-        if(!('geolocation' in navigator)){ showToast('Geolocalização não é suportada.', 'error'); return; }
-        navigator.geolocation.getCurrentPosition(
-          (pos)=>{
-            const lat = pos.coords.latitude, lon = pos.coords.longitude;
-            dadosGeraisFields.latitude.value = lat.toFixed(7);
-            dadosGeraisFields.longitude.value = lon.toFixed(7);
-            coordsForCopyInput.value = `${lat.toFixed(7)}, ${lon.toFixed(7)}`;
-            copyCoordsContainer.classList.remove('hidden');
-            saveActiveInspecaoData();
-            showToast('Coordenadas obtidas com sucesso!', 'success');
-          },
-          (err)=>{
-            let msg = 'Erro desconhecido.'; if(err.code===err.PERMISSION_DENIED) msg='Permissão negada.';
-            else if(err.code===err.POSITION_UNAVAILABLE) msg='Localização indisponível.';
-            else if(err.code===err.TIMEOUT) msg='Tempo esgotado.';
-            showToast(msg, 'error');
+      // ====== Geolocalização (Capacitor + fallback navegador)
+      async function obterCoordenadas() {
+        try {
+          const isNative = window?.Capacitor?.isNativePlatform?.() || false;
+          if (isNative) {
+            // Plugin nativo do Capacitor
+            const Geolocation = window?.Capacitor?.Plugins?.Geolocation;
+            if (!Geolocation) throw new Error('Plugin de Geolocalização não disponível.');
+            try { await Geolocation.requestPermissions(); } catch {}
+            const pos = await Geolocation.getCurrentPosition({ enableHighAccuracy: true, timeout: 15000, maximumAge: 5000 });
+            return { latitude: pos.coords.latitude, longitude: pos.coords.longitude };
           }
-        );
+          // Fallback web
+          if (!('geolocation' in navigator)) throw new Error('Geolocalização não é suportada.');
+          return await new Promise((resolve, reject) => {
+            navigator.geolocation.getCurrentPosition(
+              (pos) => resolve({ latitude: pos.coords.latitude, longitude: pos.coords.longitude }),
+              (err) => reject(err),
+              { enableHighAccuracy: true, timeout: 15000, maximumAge: 5000 }
+            );
+          });
+        } catch (err) {
+          throw err;
+        }
+      }
+
+      getCoordsBtn.addEventListener('click', async () => {
+        try {
+          const coords = await obterCoordenadas();
+          const lat = coords.latitude, lon = coords.longitude;
+          dadosGeraisFields.latitude.value = lat.toFixed(7);
+          dadosGeraisFields.longitude.value = lon.toFixed(7);
+          coordsForCopyInput.value = `${lat.toFixed(7)}, ${lon.toFixed(7)}`;
+          copyCoordsContainer.classList.remove('hidden');
+          await saveActiveInspecaoData();
+          showToast('Coordenadas obtidas com sucesso!', 'success');
+        } catch (err) {
+          let msg = 'Erro desconhecido.';
+          if (err?.code === err?.PERMISSION_DENIED) msg = 'Permissão negada.';
+          else if (err?.code === err?.POSITION_UNAVAILABLE) msg = 'Localização indisponível.';
+          else if (err?.code === err?.TIMEOUT) msg = 'Tempo esgotado.';
+          else if (typeof err?.message === 'string') msg = err.message;
+          showToast(msg, 'error');
+        }
       });
       copyCoordsBtn.addEventListener('click', async ()=>{
         try{ await navigator.clipboard.writeText(coordsForCopyInput.value || ''); }catch{
@@ -1742,7 +1766,7 @@
       });
 
       // ====== Exportação
-      exportButton.addEventListener('click', ()=>{
+  exportButton.addEventListener('click', async ()=>{
         if(!appState.activeInspecaoId){ showToast('Nenhuma inspeção ativa.', 'error'); return; }
         const ins = appState.db[appState.activeInspecaoId];
         const registros = ins.registros; if(!registros.length){ showToast('Sem registros para exportar.', 'warning'); return; }
@@ -1781,7 +1805,52 @@
         XLSX.utils.book_append_sheet(wb, createSummarySheet('Resumo de Anomalias', anomaliasResumo.value), 'Resumo Anomalias');
 
         const nomeArquivo = `inspecao_${appState.activeInspecaoId}`.replace(/[^a-zA-Z0-9\-_]/g,'_');
-        XLSX.writeFile(wb, `${nomeArquivo}.xlsx`);
+        try {
+          const isNative = window?.Capacitor?.isNativePlatform?.() || false;
+          if (isNative) {
+            const Filesystem = window?.Capacitor?.Plugins?.Filesystem;
+            const Share = window?.Capacitor?.Plugins?.Share;
+            if (!Filesystem) throw new Error('Filesystem indisponível');
+            const buffer = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+            const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+            const base64Data = await new Promise((resolve, reject) => {
+              const reader = new FileReader();
+              reader.onloadend = () => resolve(String(reader.result).split(',')[1]);
+              reader.onerror = reject;
+              reader.readAsDataURL(blob);
+            });
+            try { await Filesystem.requestPermissions?.(); } catch {}
+            const writeRes = await Filesystem.writeFile({
+              path: `${nomeArquivo}.xlsx`,
+              data: base64Data,
+              directory: 'DOCUMENTS'
+            });
+            // Obter URI para compartilhamento
+            let fileUri;
+            try {
+              const stat = await Filesystem.getUri({ path: `${nomeArquivo}.xlsx`, directory: 'DOCUMENTS' });
+              fileUri = stat?.uri;
+            } catch {}
+            showToast('Arquivo exportado em Documentos.', 'success');
+            // Oferecer compartilhamento se disponível
+            if (Share && fileUri) {
+              try {
+                await Share.share({
+                  title: `${nomeArquivo}.xlsx`,
+                  text: 'Exportação de registros',
+                  url: fileUri,
+                  dialogTitle: 'Compartilhar arquivo'
+                });
+              } catch (e) { console.warn('Share cancelado/indisp.:', e); }
+            }
+            return;
+          }
+          // Web fallback
+          XLSX.writeFile(wb, `${nomeArquivo}.xlsx`);
+        } catch (e) {
+          console.error('Falha ao exportar via Filesystem, usando fallback web:', e);
+          try { XLSX.writeFile(wb, `${nomeArquivo}.xlsx`); } catch(err){ console.error(err); showToast('Falha ao exportar arquivo.', 'error'); }
+        }
       });
 
       // ====== Download template + Import

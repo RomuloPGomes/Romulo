@@ -19,3 +19,6 @@ android/**/release/
 *.keystore.properties
 /.gradle/
 
+# APKs locais (não versionar binários grandes)
+*.apk
+
