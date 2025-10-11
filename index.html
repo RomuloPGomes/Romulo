@@ -1805,12 +1805,15 @@
         XLSX.utils.book_append_sheet(wb, createSummarySheet('Resumo de Anomalias', anomaliasResumo.value), 'Resumo Anomalias');
 
         const nomeArquivo = `inspecao_${appState.activeInspecaoId}`.replace(/[^a-zA-Z0-9\-_]/g,'_');
+        showToast('Gerando planilha...', 'info', 2000);
         try {
           const isNative = window?.Capacitor?.isNativePlatform?.() || false;
           if (isNative) {
             const Filesystem = window?.Capacitor?.Plugins?.Filesystem;
             const Share = window?.Capacitor?.Plugins?.Share;
             if (!Filesystem) throw new Error('Filesystem indisponível');
+
+            // Gerar Blob/Base64
             const buffer = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
             const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
             const base64Data = await new Promise((resolve, reject) => {
@@ -1819,20 +1822,41 @@
               reader.onerror = reject;
               reader.readAsDataURL(blob);
             });
-            try { await Filesystem.requestPermissions?.(); } catch {}
-            const writeRes = await Filesystem.writeFile({
-              path: `${nomeArquivo}.xlsx`,
-              data: base64Data,
-              directory: 'DOCUMENTS'
-            });
+
+            // Permissão (pode não mostrar prompt em Android recentes — tudo bem)
+            try { await Filesystem.requestPermissions?.(); } catch (permErr) { console.warn('Filesystem perm:', permErr); }
+
+            // Tenta salvar em Documentos; se falhar, usa Cache
+            let savedDir = 'DOCUMENTS';
+            let writeOk = false;
+            try {
+              await Filesystem.writeFile({ path: `${nomeArquivo}.xlsx`, data: base64Data, directory: savedDir });
+              writeOk = true;
+            } catch (errDoc) {
+              console.warn('Falha em DOCUMENTS, tentando CACHE:', errDoc);
+              savedDir = 'CACHE';
+              await Filesystem.writeFile({ path: `${nomeArquivo}.xlsx`, data: base64Data, directory: savedDir });
+              writeOk = true;
+            }
+
+            if (!writeOk) throw new Error('Não foi possível salvar o arquivo');
+
             // Obter URI para compartilhamento
             let fileUri;
             try {
-              const stat = await Filesystem.getUri({ path: `${nomeArquivo}.xlsx`, directory: 'DOCUMENTS' });
+              const stat = await Filesystem.getUri({ path: `${nomeArquivo}.xlsx`, directory: savedDir });
               fileUri = stat?.uri;
-            } catch {}
-            showToast('Arquivo exportado em Documentos.', 'success');
-            // Oferecer compartilhamento se disponível
+            } catch (uriErr) {
+              console.warn('getUri falhou:', uriErr);
+            }
+
+            if (savedDir === 'DOCUMENTS') {
+              showToast('Arquivo exportado em Documentos.', 'success', 2500);
+            } else {
+              showToast('Arquivo exportado (pasta Cache do app).', 'success', 2500);
+            }
+
+            // Oferecer compartilhamento
             if (Share && fileUri) {
               try {
                 await Share.share({
@@ -1841,15 +1865,28 @@
                   url: fileUri,
                   dialogTitle: 'Compartilhar arquivo'
                 });
-              } catch (e) { console.warn('Share cancelado/indisp.:', e); }
+              } catch (e) {
+                console.warn('Share cancelado/indisp.:', e);
+              }
+            } else if (!Share) {
+              showToast('Compartilhamento indisponível. Use um gerenciador de arquivos.', 'warning', 4000);
             }
             return;
           }
+
           // Web fallback
           XLSX.writeFile(wb, `${nomeArquivo}.xlsx`);
+          showToast('Download iniciado.', 'success', 2000);
         } catch (e) {
-          console.error('Falha ao exportar via Filesystem, usando fallback web:', e);
-          try { XLSX.writeFile(wb, `${nomeArquivo}.xlsx`); } catch(err){ console.error(err); showToast('Falha ao exportar arquivo.', 'error'); }
+          console.error('Falha ao exportar:', e);
+          try {
+            // Último recurso: tentar forçar download
+            XLSX.writeFile(wb, `${nomeArquivo}.xlsx`);
+            showToast('Download iniciado (fallback).', 'info', 2000);
+          } catch(err){
+            console.error(err);
+            showToast('Falha ao exportar o arquivo.', 'error', 3500);
+          }
         }
       });
 
@@ -1991,12 +2028,14 @@
         if (!regs.length) return '';
 
         const grupos = {};
-        regs.forEach(r => {
+    regs.forEach(r => {
             const nome = resolveElementoNome(r);
             const sig = resolveElementoSigla(r) || '';
             if (!nome) return;
 
-            let an = (r.anomalia || '').trim();
+      let an = (r.anomalia || '').trim();
+      // Ignorar itens de Foto Geral no resumo
+      if (/^foto geral$/i.test(an)) return;
             if (!an) return;
             an = an.replace(/^\d+(?:\.\d+)*(?:-\d+(?:\d+)*)?\s*-\s*/i, '').trim();
             an = an.charAt(0).toLowerCase() + an.slice(1);

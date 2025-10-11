@@ -1,0 +1,1 @@
+Redirecting to /dexie@3.2.7/dist/dexie.js
