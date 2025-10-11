@@ -24,10 +24,12 @@ class WebHandler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         """Handle GET requests"""
-        if self.path == '/' or self.path == '/index.html':
+        # Strip query parameters from the path
+        path = self.path.split('?')[0]
+        if path == '/' or path == '/index.html':
             self.serve_file('index.html')
         else:
-            self.serve_file(self.path[1:])  # Remove leading slash
+            self.serve_file(path[1:])  # Remove leading slash
 
 
 

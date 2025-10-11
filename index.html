@@ -119,8 +119,8 @@
     .modal-actions { display: flex; gap: 10px; justify-content: flex-end; }
   </style>
 
-  <script src="lib/xlsx.full.min.js"></script>
-  <script src="js/excel-storage.js"></script>
+  <script src="lib/xlsx.full.min.js?v=20251011"></script>
+  <script src="js/excel-storage.js?v=20251011"></script>
 </head>
 
 <body>
@@ -882,6 +882,8 @@
       // ======== BANCO DE DADOS (EXCEL) ========
       const db = new ExcelStorage();
       const appState = { db: {}, activeInspecaoId: null, editingRecordId: null };
+      window.db = db;
+      window.appState = appState;
 
       let dbInitAttempts = 0;
       const MAX_DB_INIT_ATTEMPTS = 3;
@@ -1733,7 +1735,8 @@
       }
 
       // ====== Expor funções globais
-      window.appState = appState;
+      window.populateInspecaoSelector = populateInspecaoSelector;
+      window.setActiveInspecao = setActiveInspecao;
       window.resolveElementoNome = resolveElementoNome;
       window.resolveElementoSigla = resolveElementoSigla;
     });
@@ -1799,5 +1802,6 @@
       });
     }
   </script>
+  <script src="js/template-import.js?v=20251011"></script>
 </body>
 </html>
