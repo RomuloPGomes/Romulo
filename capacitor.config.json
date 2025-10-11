@@ -1,0 +1,25 @@
+{
+  "appId": "br.com.inspecoes",
+  "appName": "Inspeção OAE",
+  "webDir": ".",
+  "plugins": {
+    "CapacitorSQLite": {
+      "androidXPath": "path/to/androidx.sqlite",
+      "iosSwiftVersion": "5.0"
+    }
+  },
+  "server": {
+    "androidScheme": "http"
+  },
+  "android": {
+    "allowMixedContent": true,
+    "appendUserAgent": "InspecaoOAE-Android",
+    "backgroundColor": "#3498db",
+    "buildOptions": {
+      "keystorePath": "release.keystore",
+      "keystoreAlias": "key0",
+      "keystorePassword": "YOUR_PASSWORD",
+      "keystoreKeyPassword": "YOUR_PASSWORD"
+    }
+  }
+}

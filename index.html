@@ -10,6 +10,13 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black" />
   <meta name="apple-mobile-web-app-title" content="Inspeção OAE" />
+  
+  <!-- jQuery e Select2 -->
+  <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/@ttskch/select2-bootstrap4-theme/dist/select2-bootstrap4.min.css" rel="stylesheet" />
+  <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/i18n/pt-BR.js"></script>
   <script>
     // Garantir que o serviço worker seja registrado primeiro
     if ('serviceWorker' in navigator) {
@@ -94,6 +101,189 @@
     .small{font-size:.92rem}
     .textarea{min-height:140px}
     .bulleted p{margin:6px 0}
+    
+    /* Select2 customização */
+    .select2-container--bootstrap4 .select2-selection--single {
+        height: calc(1.5em + 0.75rem + 2px) !important;
+    }
+    .select2-container--bootstrap4 .select2-selection--single .select2-selection__placeholder {
+        color: #6c757d;
+        line-height: calc(1.5em + 0.75rem);
+    }
+    .select2-container--bootstrap4 .select2-selection--single .select2-selection__arrow {
+        position: absolute;
+        top: 50%;
+        right: 3px;
+        width: 20px;
+    }
+    .select2-container--bootstrap4 .select2-selection--single .select2-selection__arrow b {
+        top: 60%;
+        border-color: #6c757d transparent transparent transparent;
+        border-style: solid;
+        border-width: 5px 4px 0 4px;
+        width: 0;
+        height: 0;
+        left: 50%;
+        margin-left: -4px;
+        margin-top: -2px;
+        position: absolute;
+    }
+    .select2-container--bootstrap4 .select2-selection--single .select2-selection__rendered {
+        line-height: calc(1.5em + 0.75rem);
+    }
+    .select2-container--bootstrap4 .select2-selection--multiple {
+        min-height: calc(1.5em + 0.75rem + 2px) !important;
+    }
+    .select2-container--bootstrap4 .select2-selection--multiple .select2-selection__rendered {
+        -webkit-box-sizing: border-box;
+                box-sizing: border-box;
+        list-style: none;
+        margin: 0;
+        padding: 0 8px;
+        width: 100%;
+    }
+    .select2-container--bootstrap4 .select2-selection--multiple .select2-selection__choice {
+        color: #6c757d;
+        border: 1px solid #bdc6d0;
+        border-radius: 0.2rem;
+        padding: 0;
+        padding-right: 5px;
+        cursor: pointer;
+        float: left;
+        margin-top: 0.3em;
+        margin-right: 5px;
+    }
+    .select2-container--bootstrap4 .select2-selection--multiple .select2-selection__choice__remove {
+        color: #6c757d;
+        font-weight: bold;
+        margin-left: 3px;
+        margin-right: 1px;
+        padding-right: 3px;
+        padding-left: 3px;
+        float: left;
+    }
+    .select2-container--bootstrap4 .select2-selection--multiple .select2-selection__choice__remove:hover {
+        color: #343a40;
+    }
+    .select2-container--bootstrap4 .select2-selection--multiple .select2-selection__clear {
+        float: right;
+        margin-top: 0.3em;
+        margin-right: 0.3em;
+    }
+    .select2-container--bootstrap4 .select2-selection--single.input-sm,
+    .input-group-sm .select2-container--bootstrap4 .select2-selection--single,
+    .form-group-sm .select2-container--bootstrap4 .select2-selection--single {
+        border-radius: 0.2rem;
+        font-size: 0.875rem;
+        height: calc(1.8125rem + 2px) !important;
+        line-height: 1.5;
+        padding: 0.25rem 0.5rem;
+    }
+    .select2-container--bootstrap4 .select2-selection--single.input-sm .select2-selection__arrow b,
+    .input-group-sm .select2-container--bootstrap4 .select2-selection--single .select2-selection__arrow b,
+    .form-group-sm .select2-container--bootstrap4 .select2-selection--single .select2-selection__arrow b {
+        margin-left: -0.25rem;
+    }
+    .select2-container--bootstrap4 .select2-selection--multiple.input-sm,
+    .input-group-sm .select2-container--bootstrap4 .select2-selection--multiple,
+    .form-group-sm .select2-container--bootstrap4 .select2-selection--multiple {
+        min-height: calc(1.8125rem + 2px) !important;
+        border-radius: 0.2rem;
+    }
+    .select2-container--bootstrap4 .select2-selection--multiple.input-sm .select2-selection__rendered,
+    .input-group-sm .select2-container--bootstrap4 .select2-selection--multiple .select2-selection__rendered,
+    .form-group-sm .select2-container--bootstrap4 .select2-selection--multiple .select2-selection__rendered {
+        padding: 0.25rem 0.5rem;
+    }
+    .select2-container--bootstrap4 .select2-selection--multiple.input-sm .select2-selection__choice,
+    .input-group-sm .select2-container--bootstrap4 .select2-selection--multiple .select2-selection__choice,
+    .form-group-sm .select2-container--bootstrap4 .select2-selection--multiple .select2-selection__choice {
+        font-size: 0.875rem;
+        line-height: 1.5;
+        margin: 0.1rem 0 0 0.25rem;
+        padding: 0 0.25rem;
+    }
+    .select2-container--bootstrap4 .select2-selection--multiple.input-sm .select2-search--inline .select2-search__field,
+    .input-group-sm .select2-container--bootstrap4 .select2-selection--multiple .select2-search--inline .select2-search__field,
+    .form-group-sm .select2-container--bootstrap4 .select2-selection--multiple .select2-search--inline .select2-search__field {
+        padding: 0 0.5rem;
+        font-size: 0.875rem;
+        height: calc(1.8125rem + 2px)-2;
+        line-height: 1.5;
+    }
+    .select2-container--bootstrap4 .select2-selection--multiple.input-sm .select2-selection__clear,
+    .input-group-sm .select2-container--bootstrap4 .select2-selection--multiple .select2-selection__clear,
+    .form-group-sm .select2-container--bootstrap4 .select2-selection--multiple .select2-selection__clear {
+        margin-top: 0.25rem;
+    }
+    .select2-container--bootstrap4 .select2-selection--single.input-lg,
+    .input-group-lg .select2-container--bootstrap4 .select2-selection--single,
+    .form-group-lg .select2-container--bootstrap4 .select2-selection--single {
+        border-radius: 0.3rem;
+        font-size: 1.25rem;
+        height: calc(2.875rem + 2px) !important;
+        line-height: 1.5;
+        padding: 0.5rem 1rem;
+    }
+    .select2-container--bootstrap4 .select2-selection--single.input-lg .select2-selection__arrow,
+    .input-group-lg .select2-container--bootstrap4 .select2-selection--single .select2-selection__arrow,
+    .form-group-lg .select2-container--bootstrap4 .select2-selection--single .select2-selection__arrow {
+        width: 0.3rem;
+    }
+    .select2-container--bootstrap4 .select2-selection--single.input-lg .select2-selection__arrow b,
+    .input-group-lg .select2-container--bootstrap4 .select2-selection--single .select2-selection__arrow b,
+    .form-group-lg .select2-container--bootstrap4 .select2-selection--single .select2-selection__arrow b {
+        margin-left: -0.3rem;
+    }
+    .select2-container--bootstrap4 .select2-selection--multiple.input-lg,
+    .input-group-lg .select2-container--bootstrap4 .select2-selection--multiple,
+    .form-group-lg .select2-container--bootstrap4 .select2-selection--multiple {
+        min-height: calc(2.875rem + 2px) !important;
+        border-radius: 0.3rem;
+    }
+    .select2-container--bootstrap4 .select2-selection--multiple.input-lg .select2-selection__choice,
+    .input-group-lg .select2-container--bootstrap4 .select2-selection--multiple .select2-selection__choice,
+    .form-group-lg .select2-container--bootstrap4 .select2-selection--multiple .select2-selection__choice {
+        font-size: 1.25rem;
+        line-height: 1.5;
+        border-radius: 0.25rem;
+        margin: 0.5rem 0 0 0.5rem;
+        padding: 0 0.5rem;
+    }
+    .select2-container--bootstrap4 .select2-selection--multiple.input-lg .select2-search--inline .select2-search__field,
+    .input-group-lg .select2-container--bootstrap4 .select2-selection--multiple .select2-search--inline .select2-search__field,
+    .form-group-lg .select2-container--bootstrap4 .select2-selection--multiple .select2-search--inline .select2-search__field {
+        padding: 0 1rem;
+        font-size: 1.25rem;
+        height: calc(2.875rem + 2px)-2;
+        line-height: 1.5;
+    }
+    .select2-container--bootstrap4 .select2-selection--multiple.input-lg .select2-selection__clear,
+    .input-group-lg .select2-container--bootstrap4 .select2-selection--multiple .select2-selection__clear,
+    .form-group-lg .select2-container--bootstrap4 .select2-selection--multiple .select2-selection__clear {
+        margin-top: 0.5rem;
+    }
+    .select2-container--bootstrap4 .select2-selection.input-lg.select2-container--open .select2-selection--single .select2-selection__arrow b {
+        border-color: transparent transparent #6c757d transparent;
+        border-width: 0 0.3rem 0.3rem 0.3rem;
+    }
+    .select2-container--bootstrap4 .select2-selection--single:focus,
+    .select2-container--bootstrap4 .select2-selection--multiple:focus {
+        outline: 0;
+        border-color: #80bdff;
+        -webkit-box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.25);
+                box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.25);
+    }
+    .select2-container--bootstrap4.select2-container--focus .select2-selection {
+        border-color: #80bdff;
+        -webkit-box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.25);
+                box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.25);
+    }
+    .select2-container--bootstrap4.select2-container--focus.select2-container--open .select2-selection {
+        border-bottom: none;
+        border-bottom-left-radius: 0;
+        border-bottom-right-radius: 0;
+    }
     /* --- Toast Notification --- */
     .toast {
       position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
@@ -122,6 +312,9 @@
   <script src="lib/xlsx.full.min.js"></script>
   <script src="js/excel-storage.js"></script>
   <script src="js/excel-templates.js"></script>
+  <script src="js/select-utils.js" type="module"></script>
+  <script src="js/data-io.js" type="module"></script>
+  <script src="js/init.js" type="module"></script>
 </head>
 
 <body>

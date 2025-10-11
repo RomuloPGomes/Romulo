@@ -5,9 +5,21 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "dev": "node server.js"
+    "dev": "node server.js",
+    "build": "npm run build:web && npm run build:android",
+    "build:web": "vite build",
+    "build:android": "npx cap sync && cd android && ./gradlew assembleRelease",
+    "build:aab": "npx cap sync && cd android && ./gradlew bundleRelease",
+    "cap:init": "npx cap init",
+    "cap:add": "npx cap add android",
+    "cap:sync": "npx cap sync",
+    "cap:open": "npx cap open android"
   },
   "dependencies": {
+    "@capacitor-community/sqlite": "^7.0.1",
+    "@capacitor/android": "^7.4.3",
+    "@capacitor/cli": "^7.4.3",
+    "@capacitor/core": "^7.4.3",
     "canvas": "^3.2.0",
     "cors": "^2.8.5",
     "dotenv": "^16.3.1",
@@ -20,5 +32,8 @@
     "openai"
   ],
   "author": "João Rômulo Gomes",
-  "license": "MIT"
+  "license": "MIT",
+  "directories": {
+    "lib": "lib"
+  }
 }
