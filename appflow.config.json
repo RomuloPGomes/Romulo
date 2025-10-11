@@ -1,0 +1,9 @@
+{
+  "native": {
+    "type": "capacitor"
+  },
+  "web": {
+    "dir": "www",
+    "build": "npm run build:web"
+  }
+}
