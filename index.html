@@ -37,17 +37,17 @@
       --ink:#2c3e50; --mut:#6c757d; --card:#ffffff; --soft:#f8f9fa; --bdr:#e9ecef;
     }
     *{margin:0;padding:0;box-sizing:border-box}
-    html,body{height:100%}
+  html,body{height:100%; overflow:hidden}
     body{
       font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Cantarell,Noto Sans,sans-serif;
       background:linear-gradient(135deg,var(--bg1) 0%,var(--bg2) 100%);
       min-height:100vh; padding:10px;
     }
-    .container{max-width:720px;margin:0 auto;background:var(--card);border-radius:18px;box-shadow:0 18px 40px rgba(0,0,0,.12);overflow:hidden}
+  .container{max-width:720px;margin:0 auto;background:var(--card);border-radius:18px;box-shadow:0 18px 40px rgba(0,0,0,.12);overflow:hidden;display:flex;flex-direction:column;height:calc(100vh - 20px)}
     .header{background:linear-gradient(135deg,#2c3e50 0%,var(--pri) 100%);color:#fff;padding:16px;text-align:center;position:relative}
     .header h1{font-size:1.4rem;margin-bottom:4px}
     .header p{opacity:.9;font-size:.9rem}
-    .main-content{padding:12px;max-height:82vh;overflow:auto}
+  .main-content{padding:12px;overflow:auto;max-height:none;flex:1 1 auto;overscroll-behavior:contain}
     .section{margin-bottom:14px;padding:14px;border-radius:14px;background:var(--soft);border-left:4px solid var(--pri)}
     .section-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
     .section-header h3{margin:0;color:var(--ink);font-size:1rem;display:flex;align-items:center;gap:8px}
@@ -2072,15 +2072,27 @@
 
         await db.inspecoes.put(ins);
         
-  ['numero_elemento','face','vao','apoio','vista','comprimento','largura','abertura','observacoes','sentido_pista'].forEach(k=>{ if(registroFields[k]) registroFields[k].value=''; });
-        registroFields.elemento.value=''; 
-        registroFields.anomalia.value = '';
+        // Limpar o formulário completamente e restaurar estados de UI
+        inspectionForm.reset();
+        // Restaurar opções padrão e esconder dicas condicionais
+        resetFaceOptionsToDefault();
+        faceHint.classList.add('hidden');
+        sentidoPistaGroup.classList.add('hidden');
+        // Resetar buscas e filtros de anomalias
         anomaliaSearch.value = '';
         elementoSearch.value = '';
         filterAnomalias('todos');
-        
-        resetFaceOptionsToDefault(); faceHint.classList.add('hidden'); sentidoPistaGroup.classList.add('hidden');
-        updatePhotoInfo(); loadRegistros(ins.registros); gerarResumoAnomalias();
+        // Repor contadores de fotos nos campos visuais e atualizar info
+        if(ins){
+          if(fotoInicialCameraInput) fotoInicialCameraInput.value = ins.contadores.camera;
+          if(fotoInicialDroneInput) fotoInicialDroneInput.value = ins.contadores.drone;
+        }
+        toggleContadorInputs();
+        updateAberturaRequired();
+        updatePhotoInfo();
+        // Atualizar listas e resumos
+        loadRegistros(ins.registros);
+        gerarResumoAnomalias();
       });
 
       // ====== Editar / Duplicar / Deletar Registro
