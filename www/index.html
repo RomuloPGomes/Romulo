@@ -437,7 +437,6 @@
 
             <div class="form-group">
               <label for="elemento">Elemento:</label>
-              <input id="elementoSearch" class="search-input" placeholder="Digite para filtrar..." aria-label="Filtrar elementos" />
               <select id="elemento" name="elemento" required aria-required="true">
                 <option value="">Carregando...</option>
               </select>
@@ -493,7 +492,7 @@
               <p class="hint">Este campo aparece para elementos “Pista”, “Pavimento flexível” e “Pavimento rígido”.</p>
             </div>
             
-            <button id="submitBtnTop" type="submit" class="btn btn-primary sticky-top" style="margin-top: 10px; margin-bottom: 10px;">💾 Salvar e Continuar</button>
+            
 
             <div class="section" style="border-left-color:#8c8cff">
               <div class="section-header"><h3>🧩 Anomalias</h3></div>
@@ -506,7 +505,6 @@
               </div>
               <div class="form-group">
                 <label for="anomalia">Anomalia (Opcional):</label>
-                <input id="anomaliaSearch" class="search-input" placeholder="Digite para filtrar..." aria-label="Filtrar anomalias" />
                 <select id="anomalia" name="anomalia">
   <option value="">Selecione...</option>
   <optgroup label="1. CONCRETO">
@@ -1368,8 +1366,8 @@
       const anomaliaSelect = document.getElementById('anomalia');
       const anomaliaOptions = Array.from(anomaliaSelect.options);
       const filterButtons = document.querySelectorAll('.btn-filter');
-      const elementoSearch = document.getElementById('elementoSearch');
-      const anomaliaSearch = document.getElementById('anomaliaSearch');
+  const elementoSearch = null; // removido
+  const anomaliaSearch = null; // removido
       const faceHint = document.getElementById('faceHint');
       const sentidoPistaGroup = document.getElementById('sentidoPistaGroup');
       const aberturaHint = document.getElementById('aberturaHint');
@@ -1569,8 +1567,7 @@
           opt.style.display = show ? '' : 'none';
         });
       }
-      elementoSearch.addEventListener('input', ()=> filterSelectByText(registroFields.elemento, elementoSearch.value));
-      anomaliaSearch.addEventListener('input', ()=> filterSelectByText(anomaliaSelect, anomaliaSearch.value));
+  // buscas removidas
 
       // ====== Local DB
       const loadDb = async () => {
@@ -1682,9 +1679,9 @@
             <div class="registro-item-header">
               <h4>${nome} ${sig?`(${sig})`:''} — ${esc(r.numero_elemento)}</h4>
               <div class="registro-item-actions">
-                <button class="btn btn-link" onclick="duplicateRegistro('${r.id}')" aria-label="Duplicar registro">Duplicar</button>
-                <button class="btn btn-link" onclick="editRegistro('${r.id}')" aria-label="Editar registro">Editar</button>
-                <button class="btn btn-secondary" onclick="deleteRegistro('${r.id}')" aria-label="Excluir registro">Excluir</button>
+                <button type="button" class="btn btn-link" data-action="duplicate" data-id="${r.id}" aria-label="Duplicar registro">Duplicar</button>
+                <button type="button" class="btn btn-link" data-action="edit" data-id="${r.id}" aria-label="Editar registro">Editar</button>
+                <button type="button" class="btn btn-secondary" data-action="delete" data-id="${r.id}" aria-label="Excluir registro">Excluir</button>
               </div>
             </div>
             <p><strong>Anomalia:</strong> ${esc(r.anomalia || '—')}</p>
@@ -1693,6 +1690,15 @@
           `;
           registrosList.appendChild(item);
         });
+        // Delegação de eventos para ações dos registros
+        registrosList.onclick = (evt)=>{
+          const btn = evt.target.closest('button'); if(!btn) return;
+          const id = btn.getAttribute('data-id'); const action = btn.getAttribute('data-action');
+          if(!id || !action) return;
+          if(action==='edit'){ window.editRegistro && window.editRegistro(id); }
+          else if(action==='duplicate'){ window.duplicateRegistro && window.duplicateRegistro(id); }
+          else if(action==='delete'){ window.deleteRegistro && window.deleteRegistro(id); }
+        };
       };
 
       // ====== Operações Inspeção
@@ -2072,15 +2078,20 @@
 
         await db.inspecoes.put(ins);
         
-        // Limpar o formulário completamente e restaurar estados de UI
-        inspectionForm.reset();
+  // Limpar o formulário completamente e restaurar estados de UI
+  inspectionForm.reset();
+  // Garantir que Elemento e Anomalia voltem para a opção padrão/nenhuma
+  if (registroFields.elemento) { registroFields.elemento.selectedIndex = 0; registroFields.elemento.value = ''; }
+  if (anomaliaSelect) { anomaliaSelect.selectedIndex = 0; anomaliaSelect.value = ''; }
+  // Se Select2 estiver ativo, sincronizar UI
+  try { if (window.$ && $.fn && typeof $.fn.select2 === 'function') { $('#elemento').val('').trigger('change'); $('#anomalia').val('').trigger('change'); } } catch {}
         // Restaurar opções padrão e esconder dicas condicionais
         resetFaceOptionsToDefault();
         faceHint.classList.add('hidden');
         sentidoPistaGroup.classList.add('hidden');
-        // Resetar buscas e filtros de anomalias
-        anomaliaSearch.value = '';
-        elementoSearch.value = '';
+  // Resetar buscas (se existirem) e filtros de anomalias
+  if (anomaliaSearch) anomaliaSearch.value = '';
+  if (elementoSearch) elementoSearch.value = '';
         filterAnomalias('todos');
         // Repor contadores de fotos nos campos visuais e atualizar info
         if(ins){
@@ -2098,7 +2109,7 @@
       // ====== Editar / Duplicar / Deletar Registro
       function populateFormWithRecord(id){
         const ins = appState.db[appState.activeInspecaoId];
-        const r = ins.registros.find(x=> x.id===id); if(!r) return;
+        const r = ins.registros.find(x=> String(x.id)===String(id)); if(!r) return;
 
         filterAnomalias('todos');
 
@@ -2123,7 +2134,7 @@
         toggleContadorInputs();
       }
       window.editRegistro = (id)=>{
-        appState.editingRecordId=id; populateFormWithRecord(id);
+        appState.editingRecordId=String(id); populateFormWithRecord(id);
         submitBtn.textContent='💾 Atualizar Registro'; cancelEditBtn.classList.remove('hidden');
         showTab('registros', document.querySelector('.tab[data-tab="registros"]'));
         inspectionForm.scrollIntoView({behavior:'smooth'});
@@ -2131,7 +2142,7 @@
       window.duplicateRegistro = (id)=>{
         appState.editingRecordId=null;
         const ins = appState.db[appState.activeInspecaoId];
-        const r = ins.registros.find(x=> x.id===id); if(!r) return;
+        const r = ins.registros.find(x=> String(x.id)===String(id)); if(!r) return;
         populateFormWithRecord(id);
         submitBtn.textContent='💾 Salvar Registro'; cancelEditBtn.classList.add('hidden');
         const tipo = tipoFotoSelect.value;
@@ -2145,7 +2156,7 @@
         if (!confirmed) return;
 
         const ins = appState.db[appState.activeInspecaoId];
-        ins.registros = ins.registros.filter(r=> r.id!=id);
+  ins.registros = ins.registros.filter(r=> String(r.id)!==String(id));
         // Re-sequenciar fotos após exclusão para manter continuidade
         resequenceFotos(ins);
         await db.inspecoes.put(ins);
@@ -2158,7 +2169,11 @@
       };
       cancelEditBtn.addEventListener('click', ()=>{
         appState.editingRecordId=null; submitBtn.textContent='💾 Salvar Registro'; cancelEditBtn.classList.add('hidden');
-        inspectionForm.reset();
+  inspectionForm.reset();
+  // Garantir que Elemento e Anomalia voltem para a opção padrão/nenhuma
+  if (registroFields.elemento) { registroFields.elemento.selectedIndex = 0; registroFields.elemento.value = ''; }
+  if (anomaliaSelect) { anomaliaSelect.selectedIndex = 0; anomaliaSelect.value = ''; }
+  try { if (window.$ && $.fn && typeof $.fn.select2 === 'function') { $('#elemento').val('').trigger('change'); $('#anomalia').val('').trigger('change'); } } catch {}
         const ins = appState.db[appState.activeInspecaoId]; if(ins){ fotoInicialCameraInput.value=ins.contadores.camera; fotoInicialDroneInput.value=ins.contadores.drone; }
         resetFaceOptionsToDefault(); faceHint.classList.add('hidden'); sentidoPistaGroup.classList.add('hidden');
         toggleContadorInputs(); updateAberturaRequired();

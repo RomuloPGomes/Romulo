@@ -437,7 +437,6 @@
 
             <div class="form-group">
               <label for="elemento">Elemento:</label>
-              <input id="elementoSearch" class="search-input" placeholder="Digite para filtrar..." aria-label="Filtrar elementos" />
               <select id="elemento" name="elemento" required aria-required="true">
                 <option value="">Carregando...</option>
               </select>
@@ -506,7 +505,6 @@
               </div>
               <div class="form-group">
                 <label for="anomalia">Anomalia (Opcional):</label>
-                <input id="anomaliaSearch" class="search-input" placeholder="Digite para filtrar..." aria-label="Filtrar anomalias" />
                 <select id="anomalia" name="anomalia">
   <option value="">Selecione...</option>
   <optgroup label="1. CONCRETO">
@@ -1370,8 +1368,8 @@
       const anomaliaSelect = document.getElementById('anomalia');
       const anomaliaOptions = Array.from(anomaliaSelect.options);
       const filterButtons = document.querySelectorAll('.btn-filter');
-      const elementoSearch = document.getElementById('elementoSearch');
-      const anomaliaSearch = document.getElementById('anomaliaSearch');
+  const elementoSearch = null; // removido
+  const anomaliaSearch = null; // removido
       const faceHint = document.getElementById('faceHint');
       const sentidoPistaGroup = document.getElementById('sentidoPistaGroup');
       const aberturaHint = document.getElementById('aberturaHint');
@@ -1647,8 +1645,7 @@
           opt.style.display = show ? '' : 'none';
         });
       }
-      elementoSearch.addEventListener('input', ()=> filterSelectByText(registroFields.elemento, elementoSearch.value));
-      anomaliaSearch.addEventListener('input', ()=> filterSelectByText(anomaliaSelect, anomaliaSearch.value));
+  // Campos de busca removidos
 
       // ====== Local DB
       const loadDb = async () => {
@@ -2159,9 +2156,9 @@
         resetFaceOptionsToDefault();
         faceHint.classList.add('hidden');
         sentidoPistaGroup.classList.add('hidden');
-        // Resetar buscas e filtros de anomalias
-        anomaliaSearch.value = '';
-        elementoSearch.value = '';
+  // Resetar buscas (se existirem) e filtros de anomalias
+  if (anomaliaSearch) anomaliaSearch.value = '';
+  if (elementoSearch) elementoSearch.value = '';
         filterAnomalias('todos');
         // Repor contadores de fotos nos campos visuais e atualizar info
         if(ins){
@@ -2179,7 +2176,7 @@
       // ====== Editar / Duplicar / Deletar Registro
       function populateFormWithRecord(id){
         const ins = appState.db[appState.activeInspecaoId];
-        const r = ins.registros.find(x=> x.id===id); if(!r) return;
+        const r = ins.registros.find(x=> String(x.id)===String(id)); if(!r) return;
 
         filterAnomalias('todos');
 
@@ -2204,7 +2201,7 @@
         toggleContadorInputs();
       }
       window.editRegistro = (id)=>{
-        appState.editingRecordId=id; populateFormWithRecord(id);
+        appState.editingRecordId=String(id); populateFormWithRecord(id);
         submitBtn.textContent='💾 Atualizar Registro'; cancelEditBtn.classList.remove('hidden');
         showTab('registros', document.querySelector('.tab[data-tab="registros"]'));
         inspectionForm.scrollIntoView({behavior:'smooth'});
@@ -2212,7 +2209,7 @@
       window.duplicateRegistro = (id)=>{
         appState.editingRecordId=null;
         const ins = appState.db[appState.activeInspecaoId];
-        const r = ins.registros.find(x=> x.id===id); if(!r) return;
+        const r = ins.registros.find(x=> String(x.id)===String(id)); if(!r) return;
         populateFormWithRecord(id);
         submitBtn.textContent='💾 Salvar Registro'; cancelEditBtn.classList.add('hidden');
         const tipo = tipoFotoSelect.value;

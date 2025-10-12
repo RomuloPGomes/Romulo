@@ -40,8 +40,8 @@ function drawOAE(ctx, size, options = {}) {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   // Ajuste por largura disponível dentro do círculo, com margem interna
-  const maxTextWidth = (2 * r) * 0.78; // 78% do diâmetro do círculo
-  const maxFontSize = size * 0.48; // teto
+  const maxTextWidth = (2 * r) * 0.66; // reduzir para 66% do diâmetro
+  const maxFontSize = size * 0.40; // teto menor para caber folgado
   const fitted = setFittedFont(ctx, 'OAE', maxTextWidth, maxFontSize);
   ctx.fillText('OAE', size / 2, size / 2 + size * 0.01);
 }
@@ -86,8 +86,8 @@ function generateAndroidForegrounds() {
     ctx.fillStyle = '#ffffff';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-  const maxTextWidth = size * 0.82; // margem nas bordas
-  const maxFontSize = size * 0.52;
+  const maxTextWidth = size * 0.70; // margem maior (texto menor)
+  const maxFontSize = size * 0.44;
   setFittedFont(ctx, 'OAE', maxTextWidth, maxFontSize);
   ctx.fillText('OAE', size / 2, size / 2);
     const out = path.join(resDir, dir, 'ic_launcher_foreground.png');
