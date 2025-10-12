@@ -493,7 +493,7 @@
               <p class="hint">Este campo aparece para elementos “Pista”, “Pavimento flexível” e “Pavimento rígido”.</p>
             </div>
             
-            <button id="submitBtnTop" type="submit" class="btn btn-primary sticky-top" style="margin-top: 10px; margin-bottom: 10px;">💾 Salvar e Continuar</button>
+
 
             <div class="section" style="border-left-color:#8c8cff">
               <div class="section-header"><h3>🧩 Anomalias</h3></div>
@@ -2074,6 +2074,9 @@
         
         // Limpar o formulário completamente e restaurar estados de UI
         inspectionForm.reset();
+  // Garantir que Elemento e Anomalia voltem para a opção padrão/nenhuma
+  if(registroFields.elemento){ registroFields.elemento.selectedIndex = 0; registroFields.elemento.value = ''; }
+  if(anomaliaSelect){ anomaliaSelect.selectedIndex = 0; anomaliaSelect.value = ''; }
         // Restaurar opções padrão e esconder dicas condicionais
         resetFaceOptionsToDefault();
         faceHint.classList.add('hidden');
