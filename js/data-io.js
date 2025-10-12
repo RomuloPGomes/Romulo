@@ -1,9 +1,15 @@
 // Import e Export de dados usando Select2 para listas pesquisáveis
-import { Select2 } from 'select2';
+// Atenção: em ambiente Capacitor/Android o Select2/jQuery podem vir apenas via globals (CDN).
+// Não faça import ESM de 'select2' aqui para não quebrar o bundle; use guardas.
 import { initSelect2 } from './select-utils.js';
 
 export default class DataIO {
     static initializeSelects() {
+        // Se jQuery/Select2 não estão disponíveis, evita quebrar a UI.
+        if (typeof window === 'undefined' || typeof window.$ === 'undefined' || typeof $.fn?.select2 !== 'function') {
+            // Fallback: nada a fazer, mantém selects nativos.
+            return;
+        }
         // Inicializar Select2 em todos os selects básicos do programa
         $('select').not('#elemento, #anomalia, #face, #vao, #vista, #sentido, #sentido_crescente, #sentido_pista, #tipologia_longitudinal, #tipologia_transversal, #tipologia_mesoestrutura, #tipologia_infraestrutura, #sistemas_construtivos, #natureza_transposicao, #materiais').each(function() {
             initSelect2(this, 'Selecione...', true);
@@ -20,7 +26,8 @@ export default class DataIO {
     }
 
     static initElementosSelect() {
-        $('#elemento').select2({
+    if (typeof $.fn?.select2 !== 'function') return;
+    $('#elemento').select2({
             data: ELEMENTOS_TODOS.map(el => ({
                 id: el.nome,
                 text: el.nome,
@@ -43,7 +50,8 @@ export default class DataIO {
     }
 
     static initAnomaliasSelect() {
-        const anomaliasData = [];
+    if (typeof $.fn?.select2 !== 'function') return;
+    const anomaliasData = [];
         const groups = {};
 
         // Agrupar anomalias por categoria
@@ -118,7 +126,8 @@ export default class DataIO {
             {id: 'Sob a Obra', text: 'Sob a Obra'}
         ];
 
-        $('#face').select2({
+    if (typeof $.fn?.select2 !== 'function') return;
+    $('#face').select2({
             data: facesDefault
         });
 
@@ -128,6 +137,7 @@ export default class DataIO {
             const isPistaLike = ['Pista', 'Pavimento flexível', 'Pavimento rígido'].includes(elementoValue) || 
                               ['PF', 'PR'].includes(SIGLA_POR_NOME[elementoValue]);
 
+            if (typeof $.fn?.select2 !== 'function') return;
             $('#face').select2('destroy').empty();
             $('#face').select2({
                 data: isPistaLike ? facesPista : facesDefault
@@ -144,13 +154,15 @@ export default class DataIO {
             });
         }
 
-        $('#vao').select2({
+    if (typeof $.fn?.select2 !== 'function') return;
+    $('#vao').select2({
             data: vaosData
         });
     }
 
     static initVistasSelect() {
-        $('#vista').select2({
+    if (typeof $.fn?.select2 !== 'function') return;
+    $('#vista').select2({
             data: [
                 {id: '', text: 'N/A'},
                 {id: 'Norte - Sul', text: 'Norte - Sul'},
@@ -170,14 +182,16 @@ export default class DataIO {
             {id: 'Oeste', text: 'Oeste'}
         ];
 
-        $('#sentido, #sentido_crescente, #sentido_pista').select2({
+    if (typeof $.fn?.select2 !== 'function') return;
+    $('#sentido, #sentido_crescente, #sentido_pista').select2({
             data: sentidosData
         });
     }
 
     static initTipologiasSelect() {
         // Tipologia longitudinal
-        $('#tipologia_longitudinal').select2({
+    if (typeof $.fn?.select2 !== 'function') return;
+    $('#tipologia_longitudinal').select2({
             data: [
                 {id: '', text: 'Selecione...'},
                 {id: 'Biapoiado', text: 'Biapoiado'},
@@ -196,7 +210,8 @@ export default class DataIO {
         });
 
         // Tipologia transversal
-        $('#tipologia_transversal').select2({
+    if (typeof $.fn?.select2 !== 'function') return;
+    $('#tipologia_transversal').select2({
             data: [
                 {id: '', text: 'Selecione...'},
                 {id: 'Laje', text: 'Laje'},
@@ -209,7 +224,8 @@ export default class DataIO {
         });
 
         // Mesoestrutura
-        $('#tipologia_mesoestrutura').select2({
+    if (typeof $.fn?.select2 !== 'function') return;
+    $('#tipologia_mesoestrutura').select2({
             data: [
                 {id: '', text: 'Selecione...'},
                 {id: 'Pilares isolados', text: 'Pilares isolados'},
@@ -222,7 +238,8 @@ export default class DataIO {
         });
 
         // Infraestrutura
-        $('#tipologia_infraestrutura').select2({
+    if (typeof $.fn?.select2 !== 'function') return;
+    $('#tipologia_infraestrutura').select2({
             data: [
                 {id: '', text: 'Selecione...'},
                 {id: 'Fundação superficial', text: 'Fundação superficial'},
@@ -237,7 +254,8 @@ export default class DataIO {
         });
 
         // Sistemas construtivos
-        $('#sistemas_construtivos').select2({
+    if (typeof $.fn?.select2 !== 'function') return;
+    $('#sistemas_construtivos').select2({
             data: [
                 {id: '', text: 'Selecione...'},
                 {id: 'Moldado no local', text: 'Moldado no local'},
@@ -250,7 +268,8 @@ export default class DataIO {
         });
 
         // Natureza da transposição
-        $('#natureza_transposicao').select2({
+    if (typeof $.fn?.select2 !== 'function') return;
+    $('#natureza_transposicao').select2({
             data: [
                 {id: '', text: 'Selecione...'},
                 {id: 'Superfície aquífera', text: 'Superfície aquífera'},
@@ -266,7 +285,8 @@ export default class DataIO {
         });
 
         // Materiais
-        $('#materiais').select2({
+    if (typeof $.fn?.select2 !== 'function') return;
+    $('#materiais').select2({
             data: [
                 {id: '', text: 'Selecione...'},
                 {id: 'Concreto simples (CS)', text: 'Concreto simples (CS)'},

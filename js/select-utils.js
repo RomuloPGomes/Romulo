@@ -15,6 +15,9 @@ function compararTextos(texto1, texto2) {
 
 // Inicializa o Select2 em um elemento
 function initSelect2(elemento, placeholder, allowClear = true) {
+    if (typeof window === 'undefined' || typeof window.$ === 'undefined' || typeof $.fn?.select2 !== 'function') {
+        return; // Fallback para select nativo
+    }
     $(elemento).select2({
         theme: 'bootstrap4',
         width: '100%',
@@ -52,16 +55,21 @@ function initSelect2(elemento, placeholder, allowClear = true) {
 
 // Função para limpar um select
 function limparSelect(elemento) {
-    $(elemento).val(null).trigger('change');
+    if (typeof window !== 'undefined' && typeof window.$ !== 'undefined') {
+        $(elemento).val(null).trigger('change');
+    }
 }
 
 // Função para definir o valor de um select
 function setarValorSelect(elemento, valor) {
-    $(elemento).val(valor).trigger('change');
+    if (typeof window !== 'undefined' && typeof window.$ !== 'undefined') {
+        $(elemento).val(valor).trigger('change');
+    }
 }
 
 // Função para atualizar as opções de um select
 function atualizarOpcoesSelect(elemento, opcoes) {
+    if (typeof window === 'undefined' || typeof window.$ === 'undefined') return;
     const select = $(elemento);
     select.empty(); // Remove opções existentes
     
@@ -80,12 +88,14 @@ function atualizarOpcoesSelect(elemento, opcoes) {
 
 // Função para obter o texto selecionado de um select
 function getTextoSelecionado(elemento) {
+    if (typeof window === 'undefined' || typeof window.$ === 'undefined') return '';
     const option = $(elemento).find(':selected');
     return option.length ? option.text() : '';
 }
 
 // Função para obter o valor selecionado de um select
 function getValorSelecionado(elemento) {
+    if (typeof window === 'undefined' || typeof window.$ === 'undefined') return null;
     return $(elemento).val();
 }
 
@@ -97,30 +107,41 @@ function temValorSelecionado(elemento) {
 
 // Função para desabilitar um select
 function desabilitarSelect(elemento) {
-    $(elemento).prop('disabled', true).trigger('change');
+    if (typeof window !== 'undefined' && typeof window.$ !== 'undefined') {
+        $(elemento).prop('disabled', true).trigger('change');
+    }
 }
 
 // Função para habilitar um select
 function habilitarSelect(elemento) {
-    $(elemento).prop('disabled', false).trigger('change');
+    if (typeof window !== 'undefined' && typeof window.$ !== 'undefined') {
+        $(elemento).prop('disabled', false).trigger('change');
+    }
 }
 
 // Função para adicionar evento de mudança em um select
 function onMudancaSelect(elemento, callback) {
-    $(elemento).on('change', callback);
+    if (typeof window !== 'undefined' && typeof window.$ !== 'undefined') {
+        $(elemento).on('change', callback);
+    }
 }
 
 // Função para remover evento de mudança de um select
 function removerEventoMudanca(elemento) {
-    $(elemento).off('change');
+    if (typeof window !== 'undefined' && typeof window.$ !== 'undefined') {
+        $(elemento).off('change');
+    }
 }
 
 // Função para reinicializar todos os selects em uma página ou container
 function reinicializarSelects(container = 'body') {
-    $(`${container} select`).select2('destroy').select2({
-        width: '100%',
-        theme: 'bootstrap4'
-    });
+    if (typeof window === 'undefined' || typeof window.$ === 'undefined' || typeof $.fn?.select2 !== 'function') {
+        return; // sem select2 disponível
+    }
+    try {
+        $(`${container} select`).select2('destroy');
+    } catch (e) { /* ignore */ }
+    $(`${container} select`).select2({ width: '100%', theme: 'bootstrap4' });
 }
 
 // Exporta as funções
