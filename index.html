@@ -11,19 +11,9 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black" />
   <meta name="apple-mobile-web-app-title" content="Inspeção OAE" />
   
-  <!-- jQuery e Select2 (preferir local; usar CDN se online) -->
-  <!-- CSS local (Select2 + tema bootstrap4) -->
-  <link href="lib/select2/select2.min.css" rel="stylesheet" />
-  <link href="lib/select2/select2-bootstrap4.min.css" rel="stylesheet" />
-  <!-- CSS CDN opcional -->
+  <!-- jQuery e Select2 -->
   <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
   <link href="https://cdn.jsdelivr.net/npm/@ttskch/select2-bootstrap4-theme/dist/select2-bootstrap4.min.css" rel="stylesheet" />
-  <!-- jQuery local -->
-  <script src="lib/jquery-3.6.0.min.js"></script>
-  <!-- JS local Select2 + locale -->
-  <script src="lib/select2/select2.min.js"></script>
-  <script src="lib/select2/pt-BR.js"></script>
-  <!-- CDN opcional (carrega se online) -->
   <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/i18n/pt-BR.js"></script>
@@ -111,6 +101,15 @@
     .small{font-size:.92rem}
     .textarea{min-height:140px}
     .bulleted p{margin:6px 0}
+  /* Filtros de anomalias responsivos */
+  .anomalias-filters{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .anomalias-filters .btn-filter{margin:0}
+  /* Botão superior fixo durante rolagem */
+  .sticky-top{position:sticky;top:6px;z-index:10}
+  /* Barra de ações fixa no rodapé da área rolável */
+  .sticky-actions{position:sticky;bottom:0;z-index:10;background:rgba(255,255,255,.92);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);padding-top:8px;margin-top:12px}
+  .sticky-actions .actions-row{display:grid;grid-template-columns:1fr;gap:8px}
+  @media (min-width:520px){.sticky-actions .actions-row{grid-template-columns:1fr 1fr}}
     
     /* Select2 customização */
     .select2-container--bootstrap4 .select2-selection--single {
@@ -494,11 +493,11 @@
               <p class="hint">Este campo aparece para elementos “Pista”, “Pavimento flexível” e “Pavimento rígido”.</p>
             </div>
             
-            <button id="submitBtnTop" type="submit" class="btn btn-primary" style="margin-top: 10px; margin-bottom: 10px;">💾 Salvar e Continuar</button>
+            <button id="submitBtnTop" type="submit" class="btn btn-primary sticky-top" style="margin-top: 10px; margin-bottom: 10px;">💾 Salvar e Continuar</button>
 
             <div class="section" style="border-left-color:#8c8cff">
               <div class="section-header"><h3>🧩 Anomalias</h3></div>
-              <div class="form-group" role="group" aria-label="Filtro de anomalias">
+              <div class="form-group anomalias-filters" role="group" aria-label="Filtro de anomalias">
                 <button type="button" class="btn-filter active" data-category="todos">Todos</button>
                 <button type="button" class="btn-filter" data-category="concreto">Concreto</button>
                 <button type="button" class="btn-filter" data-category="metalica">Metálicas</button>
@@ -658,8 +657,12 @@
               </div>
             </div>
 
-            <button id="submitBtn" type="submit" class="btn btn-primary">💾 Salvar Registro</button>
-            <button id="cancelEditBtn" type="button" class="btn btn-warning hidden">Cancelar Edição</button>
+            <div class="sticky-actions">
+              <div class="actions-row">
+                <button id="submitBtn" type="submit" class="btn btn-primary">💾 Salvar Registro</button>
+                <button id="cancelEditBtn" type="button" class="btn btn-warning hidden">Cancelar Edição</button>
+              </div>
+            </div>
           </div>
         </form>
 
@@ -1931,6 +1934,34 @@
       fotoInicialCameraInput.addEventListener('change', ()=>updateContadorStorage('camera', fotoInicialCameraInput.value));
       fotoInicialDroneInput.addEventListener('change', ()=>updateContadorStorage('drone', fotoInicialDroneInput.value));
 
+      // Re-sequenciar fotos por tipo (câmera/drone) mantendo continuidade após alterações
+      function resequenceFotos(ins){
+        if(!ins) return;
+        ins.contadores = ins.contadores || { camera: 1, drone: 1 };
+        ['camera','drone'].forEach(tipo=>{
+          const regsTipo = (ins.registros||[]).filter(r => (r.tipo_foto||'camera') === tipo);
+          if(!regsTipo.length){
+            // quando não há registros desse tipo, mantém contador no mínimo 1
+            ins.contadores[tipo] = Math.max(1, parseInt(ins.contadores[tipo])||1);
+            return;
+          }
+          // Ordenar por criação (id é timestamp) para preservar ordem cronológica
+          regsTipo.sort((a,b)=> (Number(a.id)||0) - (Number(b.id)||0));
+          // Base inicial: menor valor existente (se inválido, começa em 1)
+          const starts = regsTipo.map(r=> parseInt(r.fotoInicial)||0).filter(n=> n>0);
+          let base = starts.length ? Math.min(...starts) : 1;
+          if(base < 1 || !isFinite(base)) base = 1;
+          // Aplicar sequência contínua e atualizar contador final
+          let atual = base;
+          for(const r of regsTipo){
+            r.fotoInicial = atual;
+            const q = parseInt(r.qtdFotos)||0;
+            atual += q;
+          }
+          ins.contadores[tipo] = atual; // próximo número disponível
+        });
+      }
+
       // ====== Modal Legendas
       abrirModalLegendas.addEventListener('click', ()=>{
         const metade = Math.ceil(ELEMENTOS_MAP.length/2);
@@ -2103,7 +2134,13 @@
 
         const ins = appState.db[appState.activeInspecaoId];
         ins.registros = ins.registros.filter(r=> r.id!=id);
+        // Re-sequenciar fotos após exclusão para manter continuidade
+        resequenceFotos(ins);
         await db.inspecoes.put(ins);
+        // Sincronizar UI dos contadores com os novos valores
+        if(fotoInicialCameraInput) fotoInicialCameraInput.value = ins.contadores.camera;
+        if(fotoInicialDroneInput) fotoInicialDroneInput.value = ins.contadores.drone;
+        updatePhotoInfo && updatePhotoInfo();
         loadRegistros(ins.registros); gerarResumoAnomalias();
         showToast('Registro deletado.', 'success');
       };

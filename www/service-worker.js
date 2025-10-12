@@ -7,12 +7,6 @@ const STATIC_CACHE = [
   '/Romulo/icons/icon-512.png',
   '/Romulo/lib/xlsx.full.min.js',
   '/Romulo/lib/dexie.js',
-  // Select2/jQuery locais para funcionamento offline
-  '/Romulo/lib/jquery-3.6.0.min.js',
-  '/Romulo/lib/select2/select2.min.js',
-  '/Romulo/lib/select2/pt-BR.js',
-  '/Romulo/lib/select2/select2.min.css',
-  '/Romulo/lib/select2/select2-bootstrap4.min.css',
   '/Romulo/service-worker.js',
   '/Romulo/sw.js'
 ];
