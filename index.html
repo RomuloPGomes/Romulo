@@ -860,6 +860,8 @@
               </div>
             </div>
 
+            <button id="gastosExportBtn" type="button" class="btn btn-primary" style="margin:6px 0">📤 Exportar Gastos</button>
+
             <div class="section" style="border-left-color:#27ae60;background:#fff">
               <div class="section-header"><h3>➕ Adicionar Gasto</h3></div>
               <div class="form-row">
@@ -1395,6 +1397,7 @@
       const gastosData = document.getElementById('gastosData');
       const gastosInfo = document.getElementById('gastosInfo');
       const gastosAddBtn = document.getElementById('gastosAddBtn');
+  const gastosExportBtn = document.getElementById('gastosExportBtn');
       const gastosResumoVerba = document.getElementById('gastosResumoVerba');
       const gastosResumoGasto = document.getElementById('gastosResumoGasto');
       const gastosResumoSaldo = document.getElementById('gastosResumoSaldo');
@@ -1502,6 +1505,81 @@
         gastosValor.value=''; gastosInfo.value=''; // manter categoria/data
         gastosRender(); showToast('Gasto adicionado.', 'success');
       });
+
+      // ====== Exportar Gastos para Excel (planilha separada)
+      async function exportGastosExcel(){
+        try{
+          const key = concKey();
+          if(!key){ showToast('Defina a Concessionária em Dados.', 'error'); return; }
+          const store = loadGastosStore();
+          const concData = getConcGastos(store);
+          const itens = (concData?.itens || []).slice();
+
+          // Montar resumo
+          const totalGasto = itens.reduce((s,i)=> s + (Number(i.valor)||0), 0);
+          const verba = Number(concData?.verba)||0;
+          const saldo = verba - totalGasto;
+          const porCat = {};
+          itens.forEach(g=>{ const c=g.categoria||'Outros'; porCat[c]=(porCat[c]||0)+(Number(g.valor)||0); });
+
+          const wb = XLSX.utils.book_new();
+          // Aba Resumo
+          const resumoAOA = [
+            ['Concessionária', key],
+            ['Verba (R$)', verba],
+            ['Total Gasto (R$)', totalGasto],
+            ['Saldo (R$)', saldo]
+          ];
+          resumoAOA.push([]);
+          resumoAOA.push(['Categoria', 'Total (R$)']);
+          Object.keys(porCat).sort((a,b)=> a.localeCompare(b,'pt')).forEach(cat=>{
+            resumoAOA.push([cat, porCat[cat]]);
+          });
+          const wsResumo = XLSX.utils.aoa_to_sheet(resumoAOA);
+          XLSX.utils.book_append_sheet(wb, wsResumo, 'Resumo');
+
+          // Aba Gastos (itens)
+          // Ordena por data (mais antigo primeiro)
+          itens.sort((a,b)=> String(a.data||'').localeCompare(String(b.data||'')));
+          const itensData = itens.map(g=>({
+            Data: g.data || '',
+            Categoria: g.categoria || 'Outros',
+            Valor: Number(g.valor)||0,
+            Info: g.info || ''
+          }));
+          const wsItens = XLSX.utils.json_to_sheet(itensData, { header:['Data','Categoria','Valor','Info'] });
+          XLSX.utils.book_append_sheet(wb, wsItens, 'Gastos');
+
+          // Nome do arquivo
+          const filename = `gastos_${key.replace(/\s+/g,'_')}.xlsx`;
+
+          // Tenta salvar com File System Access API
+          try {
+            const buffer = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+            const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+            if (window.showSaveFilePicker) {
+              const handle = await window.showSaveFilePicker({
+                suggestedName: filename,
+                types: [{ description: 'Planilha Excel', accept: { 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx'] } }]
+              });
+              const writable = await handle.createWritable();
+              await writable.write(blob);
+              await writable.close();
+            } else {
+              XLSX.writeFile(wb, filename);
+            }
+            showToast('Planilha de gastos exportada.', 'success');
+          } catch (err){
+            // Fallback direto
+            XLSX.writeFile(wb, filename);
+            showToast('Planilha de gastos exportada (download).', 'success');
+          }
+        } catch (e){
+          console.error('Erro ao exportar gastos:', e);
+          showToast('Erro ao exportar gastos.', 'error');
+        }
+      }
+      gastosExportBtn?.addEventListener('click', exportGastosExcel);
 
       // ====== Monta SELECT de Elementos
       function buildElementoOptions(){
