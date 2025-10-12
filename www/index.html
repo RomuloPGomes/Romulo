@@ -295,6 +295,17 @@
     .toast--success { background-color: var(--ok); }
     .toast--error { background-color: var(--err); }
     .toast--info { background-color: var(--pri); }
+    /* --- Splash Screen --- */
+    #splash {
+      position: fixed; inset: 0; z-index: 2000;
+      display: flex; align-items: center; justify-content: center;
+      background: linear-gradient(135deg,var(--bg1) 0%,var(--bg2) 100%);
+      transition: opacity .35s ease; opacity: 1;
+    }
+    #splash.hidden { opacity: 0; pointer-events: none; }
+    #splash .splash-inner { text-align: center; color: #fff; }
+    #splash img { width: 128px; height: 128px; border-radius: 22px; box-shadow: 0 12px 30px rgba(0,0,0,.25); }
+    #splash h1 { margin-top: 14px; font-size: 1.3rem; }
     /* --- Confirmation Modal --- */
     .modal-overlay {
       position: fixed; inset: 0; background-color: rgba(0,0,0,0.5);
@@ -311,7 +322,7 @@
 
   <script src="lib/xlsx.full.min.js"></script>
   <script src="js/excel-storage.js"></script>
-  <script src="js/excel-templates.js"></script>
+  
   <script src="js/select-utils.js" type="module"></script>
   <script src="js/data-io.js" type="module"></script>
   <script src="js/init.js" type="module"></script>
@@ -319,10 +330,17 @@
 
 <body>
   <div class="container" role="application">
+    <!-- Splash (mostra o ícone da ponte na abertura) -->
+    <div id="splash" role="status" aria-label="Carregando app">
+      <div class="splash-inner">
+        <img src="icons/icon-512x512.png" alt="Ícone do app" />
+        <h1>Inspeção OAE</h1>
+      </div>
+    </div>
     <button id="installPwaBtn" class="btn btn-primary" style="position:fixed;right:18px;bottom:18px;z-index:999;display:none;padding:12px 24px;font-size:1.1rem">📲 Instalar App</button>
     <div class="header" role="banner">
       <h1>🧱 Inspeção OAE</h1>
-      <p>Gerenciador Offline de Inspeções</p>
+  <p>Gerenciador de Inspeções</p>
       <div id="offlineIndicator" style="display:none;background:rgba(255,255,255,.22);padding:6px 10px;border-radius:12px;margin-top:8px;font-size:.8rem">
         ✅ Funcionando Offline
       </div>
@@ -349,17 +367,6 @@
           <div class="form-row">
             <button type="button" class="btn btn-link" id="novaInspecaoBtn" aria-label="Criar nova inspeção">➕ Nova</button>
             <button type="button" class="btn btn-secondary" id="deletarInspecaoBtn" aria-label="Deletar inspeção ativa">🗑️ Deletar Ativa</button>
-          </div>
-        </div>
-
-        <div class="section">
-          <div class="section-header"><h3>📦 Importar/Exportar</h3></div>
-          <div class="form-row">
-            <button type="button" class="btn btn-link" id="downloadTemplateBtn" aria-label="Baixar planilha modelo">⬇️ Planilha Modelo</button>
-            <button type="button" class="btn btn-link" id="importDataBtn" aria-label="Importar planilha">⬆️ Importar Planilha</button>
-          </div>
-          <div id="importStatus" class="form-group" style="display:none;">
-            <p id="importMessage" style="color:#27ae60;font-weight:700;text-align:center;padding:10px;background:#d4edda;border-radius:10px"></p>
           </div>
         </div>
 
@@ -459,6 +466,13 @@
                   <option>Leste - Oeste</option><option>Oeste - Leste</option>
                 </select>
               </div>
+            </div>
+
+            <div class="form-group">
+              <label for="apoio">Apoio (Opcional):</label>
+              <select id="apoio" name="apoio">
+                <option value="">N/A</option>
+              </select>
             </div>
 
             <div id="sentidoPistaGroup" class="form-group hidden">
@@ -810,26 +824,10 @@
           <div class="bulleted">
             <textarea id="anomaliasResumo" class="textarea mono small" readonly aria-label="Resumo de anomalias"></textarea>
           </div>
-          <div class="hr"></div>
-          <div class="section" style="background:#fff;border:1px dashed #d8e3ef;margin-top:10px">
-            <div class="section-header"><h3>🖼️ Fotos relacionadas</h3></div>
-            <div style="overflow:auto">
-              <table id="anomaliasResumoTable" style="width:100%;border-collapse:collapse;font-size:.92rem">
-                <thead>
-                  <tr>
-                    <th style="text-align:left;border-bottom:1px solid #ddd;padding:6px">Resumo</th>
-                    <th style="text-align:left;border-bottom:1px solid #ddd;padding:6px">Fotos</th>
-                  </tr>
-                </thead>
-                <tbody id="anomaliasResumoBody"></tbody>
-              </table>
-            </div>
-          </div>
           <div class="form-row" style="margin-top:8px">
             <button type="button" id="gerarResumoAnomaliasBtn" class="btn btn-link">🔁 Gerar/Recriar</button>
             <button type="button" id="copiarResumoAnomaliasBtn" class="btn btn-link">📋 Copiar</button>
           </div>
-          <p class="hint">Formato evita ambiguidade: cada número traz seu próprio local entre parênteses (ex.: <span class="mono">02 (Vão 05)</span> e <span class="mono">04 (Vão 09, Face Norte)</span>).</p>
         </div>
       </div>
 
@@ -886,6 +884,13 @@
                 <div class="form-group"><label>Total Gasto</label><div id="gastosResumoGasto" class="pill">R$ 0,00</div></div>
               </div>
               <div class="form-group"><label>Saldo Disponível</label><div id="gastosResumoSaldo" class="pill">R$ 0,00</div></div>
+              <div class="hr"></div>
+              <div class="section" style="background:#f9fbff;border:1px dashed #d8e3ef">
+                <div class="section-header"><h3>📈 Por Categoria</h3></div>
+                <div id="gastosResumoCategorias">
+                  <p style="color:#6c757d">Sem dados.</p>
+                </div>
+              </div>
             </div>
 
             <div class="section">
@@ -919,7 +924,7 @@
     </div>
   </div>
 
-  <input type="file" id="fileInput" accept=".xlsx,.xls" style="display:none" />
+  
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
@@ -930,6 +935,35 @@
       <div class="modal-actions">
         <button id="confirmCancel" class="btn btn-link">Cancelar</button>
         <button id="confirmOk" class="btn btn-secondary">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Nova Inspeção -->
+  <div id="novaInspecaoModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="novaInspecaoTitulo">
+    <div class="modal-content">
+      <h3 id="novaInspecaoTitulo">➕ Nova Inspeção</h3>
+      <div class="form-group">
+        <label for="novaConcSelect">Concessionária (selecione ou crie nova):</label>
+        <select id="novaConcSelect"></select>
+      </div>
+      <div class="form-group">
+        <label for="novaConcInput">Nova Concessionária (opcional):</label>
+        <input id="novaConcInput" type="text" placeholder="Digite para cadastrar nova" />
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="novaRodovia">Rodovia:</label>
+          <input id="novaRodovia" type="text" placeholder="BR-101" />
+        </div>
+        <div class="form-group">
+          <label for="novaKm">KM+m:</label>
+          <input id="novaKm" type="text" placeholder="50+300" />
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button id="novaInspecaoCancelar" class="btn btn-link">Cancelar</button>
+        <button id="novaInspecaoCriar" class="btn btn-primary">Criar</button>
       </div>
     </div>
   </div>
@@ -1050,6 +1084,7 @@
       if (tabName==='pistas_sinalizacao') gerarTextoVias();
       if (tabName==='anomalias_tab') gerarResumoAnomalias();
       if (tabName==='gastos') gastosRender();
+      if (tabName==='registros') ensureCameraStartNumber();
     }
     function pad2(n){return String(n).padStart(2,'0')}
     function joinComE(arr){ if(arr.length<=1) return arr[0]||''; if(arr.length===2) return `${arr[0]} e ${arr[1]}`; return `${arr.slice(0,-1).join(', ')} e ${arr[arr.length-1]}`; }
@@ -1108,6 +1143,10 @@
     });
 
     document.addEventListener('DOMContentLoaded', () => {
+      // Esconde o splash após breve período e quando o DOM está pronto
+      const splashEl = document.getElementById('splash');
+      setTimeout(()=>{ splashEl?.classList?.add('hidden'); }, 400);
+
       // ======== NOTIFICAÇÃO (TOAST) ========
       const toastEl = document.getElementById('toast');
       let toastTimeout;
@@ -1214,7 +1253,15 @@
       const novaInspecaoBtn = document.getElementById('novaInspecaoBtn');
       const deletarInspecaoBtn = document.getElementById('deletarInspecaoBtn');
       const registrosList = document.getElementById('registrosList');
-      const exportButton = document.getElementById('exportButton');
+  const exportButton = document.getElementById('exportButton');
+  // Modal Nova Inspeção DOM
+  const novaInspecaoModal = document.getElementById('novaInspecaoModal');
+  const novaConcSelect = document.getElementById('novaConcSelect');
+  const novaConcInput = document.getElementById('novaConcInput');
+  const novaRodovia = document.getElementById('novaRodovia');
+  const novaKm = document.getElementById('novaKm');
+  const novaInspecaoCancelar = document.getElementById('novaInspecaoCancelar');
+  const novaInspecaoCriar = document.getElementById('novaInspecaoCriar');
 
       // Dados gerais
       const dadosGeraisFields = {
@@ -1280,6 +1327,7 @@
         numero_elemento:document.getElementById('numero_elemento'),
         face:document.getElementById('face'),
         vao:document.getElementById('vao'),
+        apoio:document.getElementById('apoio'),
         vista:document.getElementById('vista'),
         sentido_pista:document.getElementById('sentido_pista'),
         anomalia:document.getElementById('anomalia'),
@@ -1337,7 +1385,8 @@
       const gastosResumoVerba = document.getElementById('gastosResumoVerba');
       const gastosResumoGasto = document.getElementById('gastosResumoGasto');
       const gastosResumoSaldo = document.getElementById('gastosResumoSaldo');
-      const gastosLista = document.getElementById('gastosLista');
+  const gastosLista = document.getElementById('gastosLista');
+  const gastosResumoCategorias = document.getElementById('gastosResumoCategorias');
 
       // ====== Armazenamento de Gastos por Concessionária ======
       const GASTOS_KEY = 'INSPECOES_GASTOS_POR_CONC';
@@ -1371,6 +1420,20 @@
         gastosResumoVerba.textContent = brl(concData.verba||0);
         gastosResumoGasto.textContent = brl(totalGasto);
         gastosResumoSaldo.textContent = brl(saldo);
+        // resumo por categoria
+        const porCat = {};
+        (concData.itens||[]).forEach(g=>{
+          const c = g.categoria || 'Outros';
+          porCat[c] = (porCat[c]||0) + (Number(g.valor)||0);
+        });
+        const cats = ['Hospedagem','Alimentação','Combustível','Outros'];
+        let htmlCat = '<div class="form-row">';
+        cats.forEach(cat=>{
+          htmlCat += `<div class="form-group"><label>${esc(cat)}</label><div class="pill">${brl(porCat[cat]||0)}</div></div>`;
+        });
+        htmlCat += '</div>';
+        if((concData.itens||[]).length===0){ htmlCat = '<p style="color:#6c757d">Sem dados.</p>'; }
+        gastosResumoCategorias.innerHTML = htmlCat;
         // lista
         gastosLista.innerHTML = '';
         if(!(concData.itens||[]).length){
@@ -1445,6 +1508,20 @@
         let html = '<option value="">N/A</option>';
         for(let i=1;i<=50;i++){ html += `<option value="Vão ${pad2(i)}">Vão ${pad2(i)}</option>`; }
         registroFields.vao.innerHTML = html;
+      })();
+
+      // Popular opções de Apoio
+      (function buildApoio(){
+        const sel = registroFields.apoio;
+        if(!sel) return;
+        let html = '<option value="">N/A</option>';
+        html += `<option value="ENC01">ENC01</option>`;
+        html += `<option value="ENC02">ENC02</option>`;
+        for(let i=1;i<=50;i++){
+          const lbl = `Apoio ${pad2(i)}`;
+          html += `<option value="${lbl}">${lbl}</option>`;
+        }
+        sel.innerHTML = html;
       })();
 
       // Popular Abertura W
@@ -1563,6 +1640,10 @@
         tabsEls.forEach(tab=>{ if(tab.dataset.tab!=='inspecoes') tab.disabled = !has; });
       };
 
+      // Garantir prompt também ao clicar na aba 'Registros'
+      const tabRegBtn = document.querySelector('.tab[data-tab="registros"]');
+      tabRegBtn?.addEventListener('click', ()=>{ setTimeout(()=> ensureCameraStartNumber && ensureCameraStartNumber(), 0); });
+
       // Helpers para nome/sigla em registros
       function resolveElementoNome(r){
         return r.elemento_nome || r.elemento || (r.elemento_sigla ? (NOME_POR_SIGLA[r.elemento_sigla] || r.elemento_sigla) : '');
@@ -1594,7 +1675,7 @@
               </div>
             </div>
             <p><strong>Anomalia:</strong> ${esc(r.anomalia || '—')}</p>
-            <p><strong>Local:</strong> ${esc([r.vao||'', r.face?('Face '+r.face):'', r.sentido_pista?('Sentido '+r.sentido_pista):''].filter(Boolean).join(', ') || '—')}</p>
+            <p><strong>Local:</strong> ${esc([r.vao||'', r.face?('Face '+r.face):'', r.sentido_pista?('Sentido '+r.sentido_pista):'', r.apoio?('Apoio '+r.apoio.replace(/^Apoio\s*/,'').replace(/^ENC/,'ENC ')):''].filter(Boolean).join(', ') || '—')}</p>
             <p><strong>Fotos (${esc(r.tipo_foto)}):</strong> ${esc(r.fotoInicial)}${ff?` a ${esc(ff)}`:''}</p>
           `;
           registrosList.appendChild(item);
@@ -1663,16 +1744,35 @@
 
       inspecaoAtivaSelect.addEventListener('change', ()=>{ saveActiveInspecaoData(); setActiveInspecao(inspecaoAtivaSelect.value); });
 
-      novaInspecaoBtn.addEventListener('click', async ()=>{
-        const rodovia = prompt('Digite a Rodovia (ex: BR-101):'); const km = prompt('Digite o KM (ex: 50+300):');
-        if(!rodovia || !km) return showToast('Rodovia e KM são obrigatórios.', 'error');
-        const newId = `${rodovia.trim()}_${km.trim()}`.replace(/ /g,'_');
-        if(appState.db[newId]) return showToast('Já existe inspeção com essa Rodovia e KM.', 'error');
-
+      function abrirNovaInspecaoModal(){
+        // Popular select com concessionárias existentes
+        const concsSet = new Set();
+        Object.values(appState.db).forEach(ins=>{
+          const c = (ins?.dadosGerais?.concessionaria||'').trim(); if(c) concsSet.add(c);
+        });
+        const concs = Array.from(concsSet).sort((a,b)=> a.localeCompare(b,'pt'));
+        novaConcSelect.innerHTML = '<option value="">Selecione...</option>' + concs.map(c=>`<option>${esc(c)}</option>`).join('');
+        novaConcInput.value = '';
+        novaRodovia.value = '';
+        novaKm.value = '';
+        novaInspecaoModal.classList.remove('hidden');
+      }
+      novaInspecaoBtn.addEventListener('click', abrirNovaInspecaoModal);
+      novaInspecaoCancelar.addEventListener('click', ()=>{
+        novaInspecaoModal.classList.add('hidden');
+      });
+      novaInspecaoCriar.addEventListener('click', async ()=>{
+        const concSel = (novaConcInput.value?.trim()) || (novaConcSelect.value?.trim()) || '';
+        const rodovia = (novaRodovia.value||'').trim();
+        const km = (novaKm.value||'').trim();
+        if(!concSel){ showToast('Informe a Concessionária.', 'error'); return; }
+        if(!rodovia || !km){ showToast('Rodovia e KM são obrigatórios.', 'error'); return; }
+        const newId = `${rodovia}_${km}`.replace(/ /g,'_');
+        if(appState.db[newId]){ showToast('Já existe inspeção com essa Rodovia e KM.', 'error'); return; }
         const newInspecao = {
           id: newId,
           dadosGerais:{
-            concessionaria:'', nome_obra:'', rodovia, km, data:new Date().toISOString().split('T')[0],
+            concessionaria: concSel, nome_obra:'', rodovia, km, data:new Date().toISOString().split('T')[0],
             inspetor:'', sentido:'', latitude:'', longitude:'',
             comprimento_total:'', largura_total:'', largura_util:'', sentido_crescente:'',
             qtd_vaos:'', pilares:'', juntas_dilatacao:'', vaos_tipo:'', tabuleiro_tipo:'',
@@ -1689,10 +1789,9 @@
           contadores:{camera:1, drone:1},
           registros:[]
         };
-
         appState.db[newId] = newInspecao;
         await db.inspecoes.add(newInspecao);
-
+        novaInspecaoModal.classList.add('hidden');
         populateInspecaoSelector(); inspecaoAtivaSelect.value=newId; setActiveInspecao(newId);
         showToast('Nova inspeção criada. Preencha os dados.', 'success');
         showTab('dados_gerais', document.querySelector('.tab[data-tab="dados_gerais"]'));
@@ -1770,6 +1869,30 @@
       });
 
       // ====== Fotos
+      async function ensureCameraStartNumber(){
+        try {
+          if(!appState.activeInspecaoId) return;
+          const ins = appState.db[appState.activeInspecaoId]; if(!ins) return;
+          // Perguntar apenas na primeira vez, sem registros ainda e se não perguntado
+          if ((ins.registros||[]).length > 0) return;
+          if (ins.contadores && ins.contadores.cameraAsked) return;
+          const atual = parseInt(ins.contadores?.camera)||1;
+          const resp = prompt('Informe a numeração inicial (Câmera):', String(atual));
+          let num = parseInt(resp||'');
+          if (isNaN(num) || num < 1) num = atual > 0 ? atual : 1;
+          // Atualiza e persiste
+          ins.contadores = ins.contadores || { camera: 1, drone: 1 };
+          ins.contadores.camera = num;
+          ins.contadores.cameraAsked = true;
+          await db.inspecoes.put(ins);
+          // Atualiza UI
+          if (fotoInicialCameraInput) fotoInicialCameraInput.value = num;
+          updatePhotoInfo && updatePhotoInfo();
+          showToast('Numeração inicial (Câmera) definida.', 'success');
+        } catch (e) {
+          console.warn('Falha ao definir numeração inicial da câmera:', e);
+        }
+      }
       function updatePhotoInfo(){
         const tipo = tipoFotoSelect.value;
         const numInicial = (tipo==='camera') ? parseInt(fotoInicialCameraInput.value) : parseInt(fotoInicialDroneInput.value);
@@ -1908,7 +2031,7 @@
 
         await db.inspecoes.put(ins);
         
-        ['numero_elemento','face','vao','vista','comprimento','largura','abertura','observacoes','sentido_pista'].forEach(k=>{ if(registroFields[k]) registroFields[k].value=''; });
+  ['numero_elemento','face','vao','apoio','vista','comprimento','largura','abertura','observacoes','sentido_pista'].forEach(k=>{ if(registroFields[k]) registroFields[k].value=''; });
         registroFields.elemento.value=''; 
         registroFields.anomalia.value = '';
         anomaliaSearch.value = '';
@@ -1934,6 +2057,7 @@
         ['numero_elemento','face','vao','vista','comprimento','largura','abertura','observacoes','sentido_pista'].forEach(k=>{
           if(r[k]!==undefined && registroFields[k]) registroFields[k].value = r[k];
         });
+        if(r.apoio!==undefined && registroFields.apoio) registroFields.apoio.value = r.apoio;
 
         const opt = Array.from(anomaliaSelect.options).find(o=> o.textContent===r.anomalia);
         anomaliaSelect.value = opt ? opt.value : '';
@@ -2010,35 +2134,27 @@
 
         const dataR = registros.map(r=>{
           const fi = parseInt(r.fotoInicial)||0, qf = parseInt(r.qtdFotos)||0; const ff = (fi && qf) ? (fi+qf-1):'';
-          return [r.id, resolveElementoNome(r)||'', resolveElementoSigla(r)||'', r.numero_elemento, r.face||'', r.vao||'', r.vista||'', r.sentido_pista||'', r.anomalia||'', r.comprimento||'', r.largura||'', r.abertura||'', r.tipo_foto, r.fotoInicial, ff, r.qtdFotos, String(r.observacoes||'').replace(/</g,'&lt;').replace(/>/g,'&gt;')];
+          return [r.id, resolveElementoNome(r)||'', resolveElementoSigla(r)||'', r.numero_elemento, r.face||'', r.vao||'', r.apoio||'', r.vista||'', r.sentido_pista||'', r.anomalia||'', r.comprimento||'', r.largura||'', r.abertura||'', r.tipo_foto, r.fotoInicial, ff, r.qtdFotos, String(r.observacoes||'').replace(/</g,'&lt;').replace(/>/g,'&gt;')];
         });
-        const wsR = XLSX.utils.aoa_to_sheet([['ID','Elemento (extenso)','Sigla','Número','Face','Vão','Vista','Sentido pista','Anomalia','Comp. (m)','Larg. (m)','Abertura','Tipo Foto','Foto Inicial','Foto Final','Qtd Fotos','Observações'], ...dataR]);
+        const wsR = XLSX.utils.aoa_to_sheet([['ID','Elemento (extenso)','Sigla','Número','Face','Vão','Apoio','Vista','Sentido pista','Anomalia','Comp. (m)','Larg. (m)','Abertura','Tipo Foto','Foto Inicial','Foto Final','Qtd Fotos','Observações'], ...dataR]);
         XLSX.utils.book_append_sheet(wb, wsR, 'Registros');
         
   const createSummarySheet = (title, content) => XLSX.utils.aoa_to_sheet([[title], ...String(content||'').split('\n').map(line => [line])]);
         XLSX.utils.book_append_sheet(wb, createSummarySheet('Resumo de Características', caracteristicasTexto.value), 'Resumo Características');
-        XLSX.utils.book_append_sheet(wb, createSummarySheet('Resumo de Via e Sinalização', viasTexto.value), 'Resumo Via_Sinalizacao');
+  XLSX.utils.book_append_sheet(wb, createSummarySheet('Resumo de Via e Sinalização', viasTexto.value), 'Resumo Via_Sinalizacao');
+  // Resumo de Anomalias (texto) idêntico ao da interface, com títulos por elemento e marcadores
+  XLSX.utils.book_append_sheet(wb, createSummarySheet('Resumo de Anomalias', buildAnomaliasResumoTexto()), 'Resumo Anomalias');
 
-        // Resumo de Anomalias (mantém resumo) + colunas por número de foto (sem ranges)
+        // Resumo de Anomalias: espelha a interface, com colunas Foto 1..N usando numeração expandida
         const resumoAnomData = (function(){
           const ins = appState.db[appState.activeInspecaoId];
           const regs = ins?.registros || [];
           const rows = [];
           let maxFotos = 0;
           regs.forEach(r => {
-            let an = (r.anomalia || '').trim();
-            if (!an || /^foto geral$/i.test(an)) return; // excluir foto geral
-            // remover códigos numéricos do início
-            an = an.replace(/^\d+(?:\.\d+)*(?:-\d+(?:\.\d+)*)?\s*[-–:]?\s*/i, '').trim();
-            const nome = resolveElementoNome(r) || '';
-            const numero = (r.numero_elemento || '').toString().padStart(2,'0');
-            const localParts = [];
-            if (r.vao) localParts.push(r.vao);
-            if (r.face) localParts.push(`Face ${r.face}`);
-            if (r.sentido_pista) localParts.push(`Sentido ${r.sentido_pista}`);
-            const local = localParts.length ? ` (${localParts.join(', ')})` : '';
-            const resumo = `${nome} ${numero}${local} com ${an}.`;
-            // fotos individuais
+            const resumo = composeResumoLinha(r);
+            if (!resumo) return;
+            // fotos individuais expandindo a faixa
             const fi = parseInt(r.fotoInicial)||0, qf = parseInt(r.qtdFotos)||0;
             const fotosNums = [];
             if (fi && qf) {
@@ -2059,8 +2175,8 @@
           while (line.length < 1 + resumoAnomData.maxFotos) line.push('');
           return line;
         });
-        const wsResumoAn = XLSX.utils.aoa_to_sheet([headerResumo, ...resumoAnomLinhas]);
-        XLSX.utils.book_append_sheet(wb, wsResumoAn, 'Resumo Anomalias');
+  const wsResumoAn = XLSX.utils.aoa_to_sheet([headerResumo, ...resumoAnomLinhas]);
+  XLSX.utils.book_append_sheet(wb, wsResumoAn, 'Resumo Anomalias Fotos');
 
         // Resumo de Elementos (somente Foto Geral) + colunas por número de foto
         const resumoElemData = (function(){
@@ -2110,8 +2226,18 @@
             ['Total Gasto (R$)', totalGasto],
             ['Saldo Disponível (R$)', saldo],
             [''],
-            ['Categoria','Valor (R$)','Data','Informações']
+            ['Resumo por Categoria','Valor (R$)']
           ];
+          // Totais por categoria
+          const porCat = {};
+          (concData.itens||[]).forEach(g=>{
+            const c = g.categoria || 'Outros';
+            porCat[c] = (porCat[c]||0) + (Number(g.valor)||0);
+          });
+          const cats = ['Hospedagem','Alimentação','Combustível','Outros'];
+          cats.forEach(cat=> gastosRows.push([cat, porCat[cat]||0]));
+          gastosRows.push(['']);
+          gastosRows.push(['Categoria','Valor (R$)','Data','Informações']);
           (concData.itens||[]).forEach(g=>{
             gastosRows.push([g.categoria||'—', Number(g.valor)||0, g.data||'', g.info||'']);
           });
@@ -2207,135 +2333,7 @@
         }
       });
 
-      // ====== Download template + Import
-      const downloadTemplateBtn = document.getElementById('downloadTemplateBtn');
-      const importDataBtn = document.getElementById('importDataBtn');
-      const fileInput = document.getElementById('fileInput');
-      const importStatus = document.getElementById('importStatus');
-      const importMessage = document.getElementById('importMessage');
-
-      // Download template
-      downloadTemplateBtn.addEventListener('click', () => {
-        const wb = ExcelTemplates.createTemplateWorkbook();
-        XLSX.writeFile(wb, 'modelo_inspecao.xlsx');
-      });
-
-      downloadTemplateBtn.addEventListener('click', () => {
-        const wb = XLSX.utils.book_new();
-        
-        // Planilha de Lista de Obras
-        const wsLista = XLSX.utils.aoa_to_sheet([
-          ['Concessionária', 'Rodovia', 'KM', 'Nome da Obra', 'Data da Inspeção', 'Inspetor'],
-          ['EcoRodovias', 'BR-101', '123+400', 'Ponte Rio das Ostras', '2025-10-11', 'João Silva'],
-          ['EcoRodovias', 'BR-101', '145+200', 'Viaduto Ferroviário', '2025-10-11', 'João Silva'],
-          ['', '', '', '', '', ''],
-          ['', '', '', '', '', ''],
-          ['', '', '', '', '', ''],
-          ['', '', '', '', '', ''],
-          ['', '', '', '', '', ''],
-          ['', '', '', '', '', ''],
-          ['', '', '', '', '', ''],
-          ['', '', '', '', '', ''],
-          ['INSTRUÇÕES:', '', '', '', '', ''],
-          ['1. Preencha os dados básicos de todas as obras nesta aba', '', '', '', '', ''],
-          ['2. Use uma linha para cada obra', '', '', '', '', ''],
-          ['3. Para cada obra, preencha os detalhes nas outras abas', '', '', '', '', ''],
-          ['4. Mantenha o padrão KM+M (exemplo: 123+400)', '', '', '', '', '']
-        ]);
-        
-        // Ajustar largura das colunas
-        wsLista['!cols'] = [
-          {wch: 20}, // Concessionária
-          {wch: 15}, // Rodovia
-          {wch: 12}, // KM
-          {wch: 35}, // Nome da Obra
-          {wch: 15}, // Data
-          {wch: 20}  // Inspetor
-        ];
-        
-        XLSX.utils.book_append_sheet(wb, wsLista, 'Lista de Obras');
-        
-        // Planilha de Dados Detalhados
-        const wsDD = XLSX.utils.aoa_to_sheet([
-          ['Rodovia', 'KM', 'Latitude', 'Longitude', 'Sentido'],
-          ['BR-101', '123+400', '-22.4567', '-42.7890', 'Norte'],
-          ['BR-101', '145+200', '-22.5678', '-42.8901', 'Sul'],
-          ['', '', '', '', ''],
-          ['', '', '', '', ''],
-          ['INSTRUÇÕES:', '', '', '', ''],
-          ['1. Preencha os dados de localização de cada obra', '', '', '', ''],
-          ['2. Mantenha correspondência com a aba Lista de Obras', '', '', '', '']
-        ]);
-        
-        // Ajustar largura das colunas
-        wsDD['!cols'] = [
-          {wch: 15}, // Rodovia
-          {wch: 12}, // KM
-          {wch: 15}, // Latitude
-          {wch: 15}, // Longitude
-          {wch: 15}  // Sentido
-        ];
-        
-        XLSX.utils.book_append_sheet(wb, wsDD, 'Dados Detalhados');
-        
-        // Planilha de Características
-        const wsCG = XLSX.utils.aoa_to_sheet([
-          ['Rodovia', 'KM', 'Comp. total (m)', 'Larg. total (m)', 'Larg. útil (m)', 'Sentido crescente', 'Qtde vãos', 'Pilares', 'Juntas', 'Vãos-tipo', 'Tabuleiro-tipo', 'Tip. Long.', 'Tip. Transv.', 'Mesoestrutura', 'Infraestrutura', 'Sist. construtivos', 'Natureza transp.', 'Materiais', 'Qtde apoios', 'Gabarito sob (m)', 'Gabarito sobre (m)', 'Navegável Altura (m)', 'Navegável Largura (m)'],
-          ['BR-101', '123+400', '150', '12.5', '11', 'Norte', '3', 'P1, P2', 'JD1, JD2', 'Isostático', 'Laje', 'Biapoiado', 'Laje', 'Pilares isolados', 'Tubulões', 'Moldado no local', 'Rodovia', 'Concreto armado (CA)', '6', '5.5', '', '', ''],
-          ['BR-101', '145+200', '80', '14', '12.8', 'Sul', '2', 'P1', 'JD1', 'Contínuo', 'Duas vigas', 'Contínua', 'Duas vigas', 'Pilares isolados', 'Estaca escavada', 'Moldado no local', 'Ferrovia', 'Concreto armado (CA)', '4', '6.5', '', '', ''],
-          ['', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', ''],
-          ['', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '']
-        ]);
-
-        // Planilha de Via/Sinalização
-        const wsVS = XLSX.utils.aoa_to_sheet([
-          ['SOBRE: tipo','SOBRE: faixas A','SOBRE: faixas B','SOBRE: barreira','SOBRE: passeios','SOBRE: guarda-corpos','SOBRE: tarjas','SOBRE: pintura','SOBRE: sinal perigo','SOBRE: atenuadores','SOBRE: sinal lateral','SOBRE: sinal vertical','SOBRE: iluminação','SOBRE: cond. iluminação','SOBRE: obs', 'SOB: tipo','SOB: faixas A','SOB: faixas B','SOB: sinal vertical','SOB: iluminação','SOB: cond. iluminação','SOB: obs'],
-          ['','','','','','','','','','','','','','','','','','','','','','']
-        ]);
-        XLSX.utils.book_append_sheet(wb, wsVS, 'Via_Sinalização');
-
-        // Planilha de Registros
-        const wsR = XLSX.utils.aoa_to_sheet([
-          ['ID','Elemento (extenso)','Sigla','Número','Face','Vão','Vista','Sentido pista','Anomalia','Comp. (m)','Larg. (m)','Abertura','Tipo Foto','Foto Inicial','Foto Final','Qtd Fotos','Observações'],
-          ['1','Pilar','P','01','Norte','Vão 01','Norte - Sul','','1.1 - Manchas de umidade','0.5','0.3','','camera','1','2','2','Exemplo de registro']
-        ]);
-        XLSX.utils.book_append_sheet(wb, wsR, 'Registros');
-        
-        XLSX.writeFile(wb, 'modelo_inspecao.xlsx');
-      });
-
-      importDataBtn.addEventListener('click', () => fileInput.click());
-      
-      fileInput.addEventListener('change', async () => {
-        const file = fileInput.files[0];
-        if (!file) return;
-
-        try {
-          importStatus.style.display = 'block';
-          importMessage.textContent = 'Importando planilha...';
-          importMessage.style.color = '#27ae60';
-          importMessage.style.backgroundColor = '#d4edda';
-
-          await db.importFromExcel(file);
-          appState.db = await db.getAll();
-          populateInspecaoSelector();
-
-          importMessage.textContent = 'Planilha importada com sucesso!';
-          setTimeout(() => {
-            importStatus.style.display = 'none';
-          }, 3000);
-
-          showToast('Planilha importada com sucesso!', 'success');
-        } catch (error) {
-          console.error('Erro ao importar:', error);
-          importMessage.textContent = 'Erro ao importar planilha';
-          importMessage.style.color = '#e74c3c';
-          importMessage.style.backgroundColor = '#f8d7da';
-          showToast('Erro ao importar planilha. Verifique o formato.', 'error');
-        }
-
-        fileInput.value = ''; // Limpa o input
-      });
+      // Importar/Exportar removidos da UI
 
       // ====== RESUMO DE ANOMALIAS (lógica atualizada) ======
       function buildAnomaliasResumoTexto() {
@@ -2361,11 +2359,12 @@
             if (!grupos[elKey]) grupos[elKey] = {};
             if (!grupos[elKey][an]) grupos[elKey][an] = [];
 
-            grupos[elKey][an].push({
+      grupos[elKey][an].push({
                 numPad: pad2(r.numero_elemento || ''),
                 vao: r.vao || null,
                 face: r.face || null,
                 sentido: r.sentido_pista || null,
+        apoio: r.apoio || null,
                 abertura: r.abertura || '',
                 comprimento: r.comprimento || 0,
                 largura: r.largura || 0,
@@ -2391,14 +2390,15 @@
                 Object.keys(aberturasMap).forEach(abertura => {
                     const itensComMesmaAbertura = aberturasMap[abertura];
                     
-                    const groupByNumber = {};
+          const groupByNumber = {};
                     itensComMesmaAbertura.forEach(item => {
                         if (!groupByNumber[item.numPad]) {
-                            groupByNumber[item.numPad] = { vaos: new Set(), faces: new Set(), sentidos: new Set(), items: [] };
+              groupByNumber[item.numPad] = { vaos: new Set(), faces: new Set(), sentidos: new Set(), apoios: new Set(), items: [] };
                         }
                         if (item.vao) groupByNumber[item.numPad].vaos.add(item.vao);
                         if (item.face) groupByNumber[item.numPad].faces.add(item.face);
                         if (item.sentido) groupByNumber[item.numPad].sentidos.add(item.sentido);
+            if (item.apoio) groupByNumber[item.numPad].apoios.add(item.apoio);
                         groupByNumber[item.numPad].items.push(item);
                     });
 
@@ -2420,6 +2420,10 @@
                         if (locs.vaos.size > 0) locParts.push(joinComE(Array.from(locs.vaos).sort()));
                         if (locs.faces.size > 0) locParts.push(`Face ${joinComE(Array.from(locs.faces).sort())}`);
                         if (locs.sentidos.size > 0) locParts.push(`Sentido ${joinComE(Array.from(locs.sentidos).sort())}`);
+                        if (locs.apoios.size > 0) {
+                          const fmt = Array.from(locs.apoios).sort().map(ap => (/^ENC/.test(ap) ? ap.replace(/^ENC/, 'ENC ') : `Apoio ${String(ap).replace(/^Apoio\s*/, '')}`));
+                          locParts.push(joinComE(fmt));
+                        }
                         
                         const locString = locParts.length > 0 ? ` (${locParts.join(', ')})` : '';
                         partes.push(`${prefix} ${numPad}${locString}`);
@@ -2446,56 +2450,29 @@
         return linhas.join('\n').trim();
       }
 
-      function buildResumoComFotos() {
-        if (!appState.activeInspecaoId) return [];
-        const ins = appState.db[appState.activeInspecaoId];
-        const regs = (ins && ins.registros) ? ins.registros : [];
-        const linhas = [];
-        // Para cada registro (exclui Foto Geral), monta a descrição curta e lista de fotos
-        regs.forEach(r => {
-          const nome = resolveElementoNome(r);
-          if (!nome) return;
-          let an = (r.anomalia || '').trim();
-          if (/^foto geral$/i.test(an)) return;
-          an = an.replace(/^\d+(?:\.\d+)*(?:-\d+(?:\.\d+)*)?\s*[-–:]?\s*/i, '').trim();
-          const numero = (r.numero_elemento || '').toString().padStart(2,'0');
-          const localParts = [];
-          if (r.vao) localParts.push(r.vao);
-          if (r.face) localParts.push(`Face ${r.face}`);
-          if (r.sentido_pista) localParts.push(`Sentido ${r.sentido_pista}`);
-          const local = localParts.length ? ` (${localParts.join(', ')})` : '';
-          const resumo = `${nome} ${numero}${local} com ${an}.`;
-          // Fotos: de fotoInicial até fotoFinal
-          const fi = parseInt(r.fotoInicial)||0, qf = parseInt(r.qtdFotos)||0;
-          const ff = (fi && qf) ? (fi+qf-1):'';
-          const fotos = fi && ff ? `${fi} a ${ff}` : (fi ? `${fi}` : '');
-          linhas.push({ resumo, fotos });
-        });
-        return linhas;
-      }
-
-      function renderResumoTabela() {
-        const tbody = document.getElementById('anomaliasResumoBody');
-        if (!tbody) return;
-        const linhas = buildResumoComFotos();
-        tbody.innerHTML = '';
-        if (!linhas.length) {
-          tbody.innerHTML = '<tr><td colspan="2" style="padding:8px;color:#6c757d">Sem itens para exibir.</td></tr>';
-          return;
+      // Helper central para compor o texto da linha de resumo exatamente como na UI
+      function composeResumoLinha(r){
+        const nome = resolveElementoNome(r);
+        if (!nome) return '';
+        let an = (r.anomalia || '').trim();
+        if (/^foto geral$/i.test(an)) return '';
+        // remover códigos do início
+        an = an.replace(/^\d+(?:\.\d+)*(?:-\d+(?:\.\d+)*)?\s*[-–:]?\s*/i, '').trim();
+        const numero = (r.numero_elemento || '').toString().padStart(2,'0');
+        const localParts = [];
+        if (r.vao) localParts.push(r.vao);
+        if (r.face) localParts.push(`Face ${r.face}`);
+        if (r.sentido_pista) localParts.push(`Sentido ${r.sentido_pista}`);
+        if (r.apoio) {
+          const ap = String(r.apoio);
+          localParts.push(/^ENC/.test(ap) ? ap.replace(/^ENC/, 'ENC ') : `Apoio ${ap.replace(/^Apoio\s*/,'')}`);
         }
-        linhas.forEach(l => {
-          const tr = document.createElement('tr');
-          tr.innerHTML = `
-            <td style="padding:6px;border-bottom:1px solid #eee">${esc(l.resumo)}</td>
-            <td style="padding:6px;border-bottom:1px solid #eee">${esc(l.fotos || '—')}</td>
-          `;
-          tbody.appendChild(tr);
-        });
+        const local = localParts.length ? ` (${localParts.join(', ')})` : '';
+        return `${nome} ${numero}${local} com ${an}.`;
       }
 
       function gerarResumoAnomalias(){ 
         anomaliasResumo.value = buildAnomaliasResumoTexto(); 
-        renderResumoTabela();
       }
       gerarResumoAnomaliasBtn.addEventListener('click', gerarResumoAnomalias);
       copiarResumoAnomaliasBtn.addEventListener('click', async ()=>{

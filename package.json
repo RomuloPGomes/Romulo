@@ -6,7 +6,8 @@
   "scripts": {
     "start": "npx cap serve",
     "build": "npm run build:web && npm run build:android",
-  "build:web": "mkdir -p www && cp -f index.html manifest.json service-worker.js sw.js www/ 2>/dev/null || true && if [ -d js ]; then cp -r js www/; fi; if [ -d css ]; then cp -r css www/; fi; if [ -d img ]; then cp -r img www/; fi; if [ -d lib ]; then cp -r lib www/; fi; if [ -d icons ]; then cp -r icons www/; fi",
+    "build:web": "mkdir -p www && cp -f index.html manifest.json service-worker.js sw.js www/ 2>/dev/null || true && if [ -d js ]; then cp -r js www/; fi; if [ -d css ]; then cp -r css www/; fi; if [ -d img ]; then cp -r img www/; fi; if [ -d lib ]; then cp -r lib www/; fi; if [ -d icons ]; then cp -r icons www/; fi",
+    "icons": "node scripts/generate-bridge-icons.js",
     "build:android": "npx cap sync android && cd android && ./gradlew assembleRelease",
     "cap:init": "npx cap init",
     "cap:add": "npx cap add android",
