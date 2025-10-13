@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Inspeção OAE</string>
+    <string name="title_activity_main">Inspeção OAE</string>
+    <string name="package_name">br.com.inspecoes</string>
+    <string name="custom_url_scheme">br.com.inspecoes</string>
+</resources>

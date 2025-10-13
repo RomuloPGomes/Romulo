@@ -1,0 +1,7 @@
+{
+  "name": "Inspeção OAE",
+  "integrations": {
+    "capacitor": {}
+  },
+  "type": "custom"
+}
